@@ -51,3 +51,6 @@ checkpoints/
 .env
 *.env
 .env.*
+# ...pero sí permitimos las plantillas de ejemplo (sin secretos)
+!.env.example
+!**/.env.example
