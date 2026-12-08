@@ -46,3 +46,8 @@ checkpoints/
 
 # Ignore generated sample .wav files
 **/*.wav
+
+# Credenciales locales (nunca versionar)
+.env
+*.env
+.env.*
