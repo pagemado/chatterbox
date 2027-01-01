@@ -18,7 +18,7 @@ const signo = (d) => (d < 0 ? '−' : '+') + Math.abs(d).toFixed(3);
 const render = new T.WebGLRenderer({ canvas: $('lienzo'), antialias: true, powerPreference: 'high-performance' });
 render.shadowMap.enabled = true; render.shadowMap.type = T.PCFShadowMap; render.toneMapping = T.CustomToneMapping; render.toneMappingExposure = 0.95;
 const escena = new T.Scene(), camara = new T.PerspectiveCamera(60, 1, 0.1, 1500);
-const cielo = new T.HemisphereLight('#fff', '#888', 1.15), sol = new T.DirectionalLight('#fff', 3);
+const cielo = new T.HemisphereLight('#fff', '#888', 0.8), sol = new T.DirectionalLight('#fff', 3);
 sol.castShadow = true; sol.shadow.mapSize.setScalar(tactil ? 1024 : 2048); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.04;
 { const a = tactil ? 30 : 46; Object.assign(sol.shadow.camera, { left: -a, right: a, top: a, bottom: -a, far: 220 }); }
 escena.add(cielo, sol, sol.target);
@@ -31,7 +31,7 @@ let c, moto, mundo, fase = 'menu', previa = 'carrera', t = 0, cuenta = 0, traza 
 const mirada = new T.Vector3(), pmrem = new T.PMREMGenerator(render), panel = crearPanel($('panel'));
 let ambiente;
 
-const tirar = (g) => g?.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material ?? []].flat()) { for (const v of [...Object.values(m), m.userData.mapa]) if (v?.isTexture) v.dispose(); m.dispose(); } });
+const tirar = (g) => g?.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material ?? []].flat()) { for (const v of [...Object.values(m), m.userData.mapa, ...(m.userData.grano ?? [])]) if (v?.isTexture) v.dispose(); m.dispose(); } });
 function montar(tipo, fantasma) { const g = crearModelo(tipo, fantasma); g.tipo = tipo; escena.add(g); return g; }
 function ponerMoto(m) {
   mod = m; guardar('moto', m.id); au?.motor.tipo(m.id); ajustarPanel(m); if (modelo) { escena.remove(modelo); tirar(modelo); } modelo = montar(m.id, false);
@@ -46,8 +46,8 @@ function cargar(i) {
   const d = CIRCUITOS[i];
   c = crearCircuito(d); moto = crearMoto(c, mod); mundo = crearMundo(c, tactil);
   const e = new T.Scene(), suelo = new T.Mesh(new T.CircleGeometry(900, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: new T.Color(d.hierba[0]).multiplyScalar(0.5) })); suelo.position.y = -20; e.add(mundo.cielo, suelo);
-  ambiente?.dispose(); ambiente = pmrem.fromScene(e, 0, 0.1, 1500); escena.environment = ambiente.texture; escena.environmentIntensity = 0.55; mundo.add(mundo.cielo); escena.add(mundo);
-  { const lejos = NIVELES[nivel][3]; escena.fog = new T.Fog(d.niebla, d.lluvia ? 45 : 130, (d.lluvia ? 480 : 900) * lejos); mundo.alcance(lejos); } sol.color.set(d.sol); sol.intensity = d.luz; cielo.color.set(d.cielo[1]).lerp(new T.Color('#fff1dc'), 0.6); cielo.groundColor.set(d.hierba[1]); polvo.color(d.lluvia ? '#dfe8ec' : d.pista === 'tierra' ? '#b08a62' : '#c9c2b4');
+  ambiente?.dispose(); ambiente = pmrem.fromScene(e, 0, 0.1, 1500); escena.environment = ambiente.texture; escena.environmentIntensity = 0.7; mundo.add(mundo.cielo); escena.add(mundo);
+  { const lejos = NIVELES[nivel][3]; escena.fog = new T.Fog(d.niebla, d.lluvia ? 45 : 130, (d.lluvia ? 480 : 900) * lejos); mundo.alcance(lejos); } sol.color.set(d.sol); sol.intensity = d.luz * 1.18; cielo.color.set(d.cielo[1]).lerp(new T.Color('#fff1dc'), 0.25); cielo.groundColor.set(d.hierba[1]); polvo.color(d.lluvia ? '#dfe8ec' : d.pista === 'tierra' ? '#b08a62' : '#c9c2b4');
   document.documentElement.style.setProperty('--acento', d.acento);
   record = leer('record:' + d.id, null);
   moto.colocar(20); dibujarMenu(); dibujarMapa(); calentar();

@@ -60,15 +60,25 @@ export function pista(tipo) {
       for (let i = 0; i < 1500; i++) { const x = r() * K, y = r() * K, s = 0.8 + r() * r() * 6; g.fillStyle = `rgba(70,48,30,.45)`; g.beginPath(); g.ellipse(x + 1, y + 1.5, s, s * 0.7, r() * 3, 0, 7); g.fill(); const q = 130 + r() * 70; g.fillStyle = `rgb(${q},${q * 0.86},${q * 0.68})`; g.beginPath(); g.ellipse(x, y, s, s * 0.65, r() * 3, 0, 7); g.fill(); }
       return;
     }
-    g.fillStyle = 'rgba(30,30,32,.22)'; g.fillRect(560, 120, 190, 330); g.strokeStyle = 'rgba(15,15,17,.5)'; g.lineWidth = 3; g.strokeRect(560, 120, 190, 330);
     g.lineWidth = 1.3; for (let i = 0; i < 7; i++) { let x = r() * K, y = r() * K; g.strokeStyle = 'rgba(18,18,20,.42)'; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 14; k++) g.lineTo(x += (r() - 0.5) * 38, y += r() * 24); g.stroke(); }
     const raya = (x, y, w, h) => { for (let i = 0; i < w * h * 0.16; i++) { g.fillStyle = `rgba(236,233,222,${0.5 + r() * 0.45})`; g.fillRect(x + r() * (w - 3), y + r() * (h - 4), 4, 5); } };
     for (let i = 0; i < 26; i++) { const x = r() * K, y = r() * K, s = 14 + r() * 46, q = g.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, `rgba(14,14,16,${0.1 + r() * 0.2})`); q.addColorStop(1, 'rgba(14,14,16,0)'); g.fillStyle = q; g.fillRect(x - s, y - s, s * 2, s * 2); }
-    g.fillStyle = 'rgba(46,47,50,.85)'; g.beginPath(); g.arc(300, 640, 40, 0, 7); g.fill(); g.strokeStyle = 'rgba(120,120,122,.5)'; g.lineWidth = 3; for (const q of [38, 28, 18]) { g.beginPath(); g.arc(300, 640, q, 0, 7); g.stroke(); }
     raya(52, 0, 15, K); raya(K - 67, 0, 15, K); raya(K / 2 - 7, 0, 14, 420);
   };
   return lienzo(K, K, dibuja, { repite: true });
 }
+
+// Árido del firme visto de cerca: piedrecitas apretadas sobre betún oscuro.
+export const arido = (tierra) => lienzo(512, 512, (g) => {
+  const r = azar(41); g.fillStyle = tierra ? '#8a8a8a' : '#4c4c4c'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < (tierra ? 1500 : 7000); i++) { const x = r() * 512, y = r() * 512, s = tierra ? 1 + r() ** 3 * 9 : 1.4 + r() * 3.4, l = (tierra ? 110 : 78) + r() * (tierra ? 90 : 120), a = r() * 3, e = 0.6 + r() * 0.4; for (const [u, v] of [[0, 0], [512, 0], [-512, 0], [0, 512], [0, -512]]) { if (x + u < -12 || x + u > 524 || y + v < -12 || y + v > 524) continue; g.fillStyle = 'rgba(20,20,20,.5)'; g.beginPath(); g.ellipse(x + u + 0.8, y + v + 1, s, s * e, a, 0, 7); g.fill(); g.fillStyle = `rgb(${l},${l},${l})`; g.beginPath(); g.ellipse(x + u, y + v, s * 0.92, s * e * 0.92, a, 0, 7); g.fill(); } }
+}, { repite: true, datos: true });
+// Brillo de las fachadas: verde = rugosidad, azul = metal. Solo el cristal refleja.
+export const brillo = (alta) => lienzo(512, 320, (g, w, h) => {
+  g.fillStyle = 'rgb(0,232,0)'; g.fillRect(0, 0, w, h);
+  const vidrio = (x, y, a, b) => { g.fillStyle = 'rgb(0,140,0)'; g.fillRect(x, y, a, b); g.fillStyle = 'rgb(0,14,175)'; for (const k of [0, 1]) g.fillRect(x + 7 + k * (a / 2 - 2), y + 12, a / 2 - 12, b - 20); };
+  if (alta) { vidrio(70, 78, 96, 190); vidrio(340, 78, 96, 190); } else { g.fillStyle = 'rgb(0,125,0)'; g.fillRect(214, 84, 96, 236); vidrio(54, 110, 96, 124); vidrio(372, 110, 96, 124); }
+}, { datos: true, repite: true });
 
 const tono = (r, h, s, l) => `hsl(${h + (r() - 0.5) * 22},${s + (r() - 0.5) * 14}%,${l + (r() - 0.5) * 16}%)`;
 export const hojas = {
@@ -84,18 +94,17 @@ export function fachada(alta) {
   return lienzo(512, 320, (g, w, h) => {
     const r = azar(alta ? 12 : 11); cal(g, w, h, r);
     const hueco = (x, y, a, b, color) => { g.fillStyle = 'rgba(90,86,80,.35)'; g.fillRect(x - 9, y - 9, a + 18, b + 16); g.fillStyle = '#f3efe6'; g.fillRect(x - 7, y - 9, a + 14, b + 14); g.fillStyle = '#2b2622'; g.fillRect(x, y, a, b); g.fillStyle = color; g.fillRect(x + 3, y + 5, a - 6, b - 5); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x, y, a, 9); g.fillRect(x, y, 5, b); };
-    const ventana = (x, y, a, b) => { hueco(x, y, a, b, '#4a3626'); for (const k of [0, 1]) { const q = x + 7 + k * (a / 2 - 2), l = g.createLinearGradient(q, y, q + 30, y + b); l.addColorStop(0, '#7c919c'); l.addColorStop(0.5, '#36454e'); l.addColorStop(1, '#1c262c'); g.fillStyle = l; g.fillRect(q, y + 12, a / 2 - 12, b - 20); } };
-    const reja = (x, y, a, b) => { g.strokeStyle = '#17191a'; g.lineWidth = 3; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(x + (i * a) / 8, y); g.lineTo(x + (i * a) / 8, y + b); g.stroke(); } for (const q of [0.04, 0.5, 0.96]) { g.beginPath(); g.moveTo(x, y + b * q); g.lineTo(x + a, y + b * q); g.stroke(); } };
-    if (alta) { ventana(70, 78, 96, 190); ventana(340, 78, 96, 190); reja(52, 186, 132, 90); reja(322, 186, 132, 90); }
+    const ventana = (x, y, a, b) => { hueco(x, y, a, b, '#4a3626'); for (const k of [0, 1]) { const q = x + 7 + k * (a / 2 - 2), l = g.createLinearGradient(q, y, q + 30, y + b); l.addColorStop(0, '#9fb0b8'); l.addColorStop(0.5, '#6f8089'); l.addColorStop(1, '#55646c'); g.fillStyle = l; g.fillRect(q, y + 12, a / 2 - 12, b - 20); } };
+    if (alta) { ventana(70, 78, 96, 190); ventana(340, 78, 96, 190); }
     else {
       hueco(214, 84, 96, 236, '#5f3b22'); g.strokeStyle = '#2f1c10'; g.lineWidth = 3; for (let i = 0; i < 4; i++) for (const k of [0, 1]) g.strokeRect(223 + k * 42, 96 + i * 56, 34, 46); g.fillStyle = '#c29b4b'; g.beginPath(); g.arc(270, 210, 5, 0, 7); g.fill();
-      ventana(54, 110, 96, 124); reja(46, 102, 112, 138); ventana(372, 110, 96, 124); reja(364, 102, 112, 138);
+      ventana(54, 110, 96, 124); ventana(372, 110, 96, 124);
       const z = g.createLinearGradient(0, 262, 0, 320); z.addColorStop(0, 'rgba(160,128,84,.9)'); z.addColorStop(1, 'rgba(112,90,62,.95)'); g.fillStyle = z; g.fillRect(0, 264, 204, 56); g.fillRect(320, 264, 192, 56);
       const b = g.createLinearGradient(0, 250, 0, 320); b.addColorStop(0, 'rgba(50,42,30,0)'); b.addColorStop(1, 'rgba(50,42,30,.5)'); g.fillStyle = b; g.fillRect(0, 250, w, 70);
     }
     // Sombra suave bajo el alero o el balcón
     const s = g.createLinearGradient(0, 0, 0, 84); s.addColorStop(0, 'rgba(52,54,66,.55)'); s.addColorStop(0.35, 'rgba(60,62,74,.22)'); s.addColorStop(1, 'rgba(60,62,74,0)'); g.fillStyle = s; g.fillRect(0, 0, w, 84);
-  });
+  }, { repite: true });
 }
 function cal(g, w, h, r) {
   g.fillStyle = '#f6f3eb'; g.fillRect(0, 0, w, h);
