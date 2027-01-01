@@ -2,14 +2,17 @@
 // Los muebles salen volando y la gente se aparta de un salto.
 import * as T from 'three';
 import { azar, MUEBLES } from './sim.js';
-import { tripa } from './moto3d.js';
+import { tripa as forma, fundir } from './moto3d.js';
 import { lienzo, fachada, encalado, tejas, una, relieveDe, relieve } from './texturas.js';
 import { mural } from './material.js';
 
 const ALTO = 3.5, TOTAL = 6.9, _c = new T.Color();
 const tinta = (g, color) => { if (g.index) g = g.toNonIndexed(); _c.set(color); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([_c.r, _c.g, _c.b], i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
 const mueve = (g, x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(s, s, s)));
-const bola = (r, a = 1, b = 1, c = 1) => new T.SphereGeometry(r, 14, 10).scale(a, b, c), caja = (a, b, c) => new T.BoxGeometry(a, b, c), cil = (r, h, r2 = r, n = 16) => new T.CylinderGeometry(r2, r, h, n);
+// Detalle de las formas: lo pequeño lleva menos caras, y en el móvil todo lleva menos.
+let fino = 1;
+const caras = (n, min) => Math.max(min, Math.round(n * fino)), tripa = (p, l = 16, n = 20) => forma(p, caras(l, 5), caras(n, 4));
+const bola = (r, a = 1, b = 1, c = 1) => new T.SphereGeometry(r, caras(r < 0.03 ? 6 : r < 0.09 ? 10 : 14, 5), caras(r < 0.03 ? 4 : r < 0.09 ? 7 : 10, 3)).scale(a, b, c), caja = (a, b, c) => new T.BoxGeometry(a, b, c), cil = (r, h, r2 = r, n = 16) => new T.CylinderGeometry(r2, r, h, caras(n, 5));
 
 const PIEL = ['#e0ac86', '#c98d66', '#f0c6a4', '#a56c48', '#d9a07a'], PELO = ['#2a1b13', '#15110f', '#6a4526', '#8d8a86', '#b98a4a', '#3b2418'], ROPA = ['#b8392c', '#2f5d8c', '#e8e2d2', '#3f7a53', '#d9a033', '#6a4a7c', '#22282c', '#c9738a', '#7fa7c4'], BAJO = ['#2c3b55', '#3b3532', '#5d5748', '#1f2326'];
 // Persona mirando a +z. Devuelve el cuerpo y, aparte, el brazo que se mueve.
@@ -59,7 +62,8 @@ function puesto(r, clase) {
 const azulejo = () => lienzo(256, 256, (g) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = i * 64, y = j * 64; g.fillStyle = '#f1ede0'; g.fillRect(x, y, 64, 64); g.save(); g.translate(x + 32, y + 32); for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.fillStyle = '#1f4e96'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(17, -14, 0, -27); g.quadraticCurveTo(-17, -14, 0, 0); g.fill(); g.fillStyle = '#d99a22'; g.beginPath(); g.arc(23, 23, 8, 0, 7); g.fill(); } g.fillStyle = '#2f7d5a'; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill(); g.restore(); g.strokeStyle = '#b9b2a0'; g.lineWidth = 2; g.strokeRect(x, y, 64, 64); } }, { repite: true });
 const baldosa = () => lienzo(256, 256, (g) => { const r = azar(3); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const l = 36 + r() * 9; g.fillStyle = `hsl(${15 + r() * 7},45%,${l}%)`; g.fillRect(i * 64, j * 64, 64, 64); g.strokeStyle = '#4a2a1c'; g.lineWidth = 3; g.strokeRect(i * 64, j * 64, 64, 64); } }, { repite: true });
 
-export function crearVenta(c, l) {
+export function crearVenta(c, l, ligero) {
+  fino = ligero ? 0.6 : 1;
   const g = new T.Group(), dentro = new T.Group(), r = azar(l.i0 + 5), L = l.largo, s = l.lado, bar = l.tipo === 'venta', casa = l.tipo === 'casa', M = MUEBLES[l.tipo]; g.add(dentro);
   const claro = (o) => new T.MeshStandardMaterial({ roughness: 0.85, side: T.DoubleSide, ...o }), brilla = (map, k, o = {}) => claro({ map, emissive: '#ffdfb0', emissiveMap: map, emissiveIntensity: k, ...o });
   // Punto a "a" metros de la entrada y "f" metros de la calzada, siguiendo la curva de la pista.
@@ -126,7 +130,7 @@ export function crearVenta(c, l) {
     if (bar) { const grande = R > 1; pieza(mesa(grande ? 0.62 : 0.44, r)); corro(grande ? 4 : 2, grande ? 0.88 : 0.7, grande ? Math.PI / 4 : 0); }
     else if (casa) { if (k === 0) { pieza(mesa(0.85, r, 6, '#d9cfae')); corro(6, 1.1, 0.3); } else if (k === 1) pieza(mesa(0.42, r, 2, '#5b3a22').map(([q, x, y, z]) => [q, x, y * 0.62, z]).map((q, i) => (i ? q : [q[0].scale(1, 0.62, 1), 0, 0.235, 0]))); else if (k === 4) { pieza(mesa(0.4, r, 2, '#3f6f95')); corro(2, 0.66, 0.5); } else pieza(maceta(r)); }
     else { pieza(puesto(r, l.genero ?? 'fruta'), 0, 0, Math.PI / 2 * 0); for (const q of [1, -1]) if (r() > 0.35) sienta(a + (r() - 0.5) * 0.9, f + q * 0.95, q > 0 ? arriba : -arriba, { pie: true, mandil: q > 0 && f > 7 }, t); }
-    const entero = new T.Mesh(T.mergeGeometries(t.map((q) => mueve(q.geo.clone(), q.x, q.y, q.z, 0, q.r))), mg); entero.receiveShadow = entero.castShadow = true; dentro.add(entero); return { t, entero, x: p0.x, z: p0.z };
+    const entero = new T.Mesh(T.mergeGeometries(t.map((q) => mueve(q.geo.clone(), q.x, q.y, q.z, 0, q.r))), mg); entero.receiveShadow = true; entero.castShadow = !ligero; dentro.add(entero); return { t, entero, x: p0.x, z: p0.z };
   });
   if (bar) {
     for (const a of [2.6, 4.1, 7.1, 8.4, 11.3]) { mete(cil(0.02, 0.7, 0.02, 8), '#8c9092', a, 9.45, 0.35); mete(cil(0.17, 0.05), '#7a2a20', a, 9.45, 0.72); mete(cil(0.15, 0.03), '#8c9092', a, 9.45, 0.02); if (r() > 0.15) sienta(a, 9.45, -arriba, { alza: 0.29 }); }
@@ -137,20 +141,22 @@ export function crearVenta(c, l) {
 
   // Rótulo de la casa, entre las dos puertas
   const am = (huecos[0][1] + huecos[1][0]) / 2, p = punto(am, 2.9), rot = new T.Mesh(new T.PlaneGeometry(6.4, 0.95), claro({ side: T.FrontSide, map: lienzo(1024, 152, (x, w, h) => { x.fillStyle = '#1f4a3a'; x.fillRect(0, 0, w, h); x.strokeStyle = '#e6c878'; x.lineWidth = 8; x.strokeRect(10, 10, w - 20, h - 20); x.fillStyle = '#fff4dc'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 104px Saira,sans-serif'; x.fillText(l.nombre, w / 2, h / 2 + 6); }) })); rot.position.set(p.x, p.y + 3.42, p.z); rot.rotation.y = p.r - s * Math.PI / 2; g.add(rot);
+  // Junta las piezas fijas que comparten material: muchas menos órdenes de dibujo
+  fundir(g); const quieto = new T.Group(); for (const o of [...dentro.children]) if (o.isMesh && o !== fuego && !o.geometry.attributes.color) quieto.add(o); fundir(quieto); for (const o of quieto.children) o.castShadow = false; dentro.add(quieto);
   const medio = punto(L / 2, 7.6), centro = new T.Vector3(medio.x, medio.y, medio.z), sh = Math.sin(medio.r), ch = Math.cos(medio.r), sueltos = [];
   // La moto se lleva por delante un conjunto: cada trozo sale por su lado.
   g.tira = (k, vx, vz) => {
     const c = conjuntos[k]; if (!c || !c.entero.visible) return; c.entero.visible = false; const v = Math.max(5, Math.min(17, Math.hypot(vx, vz))), dx = vx / (Math.hypot(vx, vz) || 1), dz = vz / (Math.hypot(vx, vz) || 1);
     c.t.forEach((q, i) => {
-      const o = new T.Mesh(q.geo, mg), a = Math.random, lado = Math.sign((q.x - c.x) * dz - (q.z - c.z) * dx) || (i % 2 ? 1 : -1); o.castShadow = true; o.position.set(q.x, q.y, q.z); o.rotation.y = q.r; dentro.add(o);
+      const o = new T.Mesh(q.geo, mg), a = Math.random, lado = Math.sign((q.x - c.x) * dz - (q.z - c.z) * dx) || (i % 2 ? 1 : -1); o.castShadow = !ligero; o.position.set(q.x, q.y, q.z); o.rotation.y = q.r; dentro.add(o);
       if (q.gente) sueltos.push({ o, q, c, vx: dx * 1.5 + dz * lado * 2.6, vz: dz * 1.5 - dx * lado * 2.6, vy: 3.6 + a(), w: [0, 0, 0], fin: q.y + q.baja, t: 0 });
       else { const f = 0.35 + a() * 0.6; sueltos.push({ o, q, c, vx: dx * v * f + dz * lado * a() * 4, vz: dz * v * f - dx * lado * a() * 4, vy: 2.2 + a() * 4.2, w: [(a() - 0.5) * 14, (a() - 0.5) * 9, (a() - 0.5) * 14], fin: q.suelo + (q.y - q.suelo > 0.6 ? 0.06 : 0.28), t: 0 }); }
     });
   };
   g.recoge = () => { for (const u of sueltos) { dentro.remove(u.o); u.c.entero.visible = true; if (u.q.gente) u.q.gente.position.set(u.q.x, u.q.y, u.q.z); } sueltos.length = 0; };
   g.paso = (t, camara, dt) => {
-    dentro.visible = camara.position.distanceToSquared(centro) < 95 ** 2; if (!dentro.visible) return;
-    for (const b of brazos) { const u = b.userData, k = Math.max(0, Math.sin(t * u.v + u.t)) ** 2; b.rotation.x = -0.15 - k * 1.25; b.rotation.y = 0.35 + k * 0.25; }
+    const lejos = camara.position.distanceTo(centro); dentro.visible = lejos < (ligero ? 62 : 95); if (!dentro.visible) return;
+    const mueve = lejos < (ligero ? 24 : 60); for (const b of brazos) { b.visible = mueve || !ligero; if (!mueve) continue; const u = b.userData, k = Math.max(0, Math.sin(t * u.v + u.t)) ** 2; b.rotation.x = -0.15 - k * 1.25; b.rotation.y = 0.35 + k * 0.25; }
     if (fuego) fuego.scale.set(1, 0.85 + 0.25 * Math.sin(t * 11) * Math.sin(t * 7.3), 1);
     for (const u of sueltos) {
       if (u.t > 6) continue; u.t += dt; const p = u.o.position; u.vy -= 13 * dt; p.x += u.vx * dt; p.y += u.vy * dt; p.z += u.vz * dt; u.o.rotation.x += u.w[0] * dt; u.o.rotation.y += u.w[1] * dt; u.o.rotation.z += u.w[2] * dt;

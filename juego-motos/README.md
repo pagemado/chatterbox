@@ -7,7 +7,7 @@ Juego 3D de motos contra el reloj para navegador. Es una web estática: no neces
 - `js/escena.js`, `js/texturas.js`, `js/material.js`, `js/cine.js`: paisaje, texturas y acabado de imagen, todo generado por código.
 - `js/moto3d.js`, `js/motos.js`: las cuatro motos y su piloto.
 - `js/venta.js`: bares, casas y mercados en los que se entra, su gente y los muebles que salen volando.
-- `js/panel.js`: velocímetro.
+- `js/panel.js`, `js/caja.js`: velocímetro y cambio de marchas.
 - `js/juego.js`: controles, cámara, récords y sonido.
 
 El récord y el fantasma se guardan en el navegador de cada jugador.

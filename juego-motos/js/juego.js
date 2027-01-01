@@ -3,7 +3,8 @@ import { NOMBRE, CIRCUITOS, MOTOS } from './config.js';
 import { crearCircuito, crearMoto, piloto } from './sim.js';
 import * as online from './online.js';
 import { crearMundo, crearModelo, crearPolvo, SOL } from './escena.js';
-import { crearPanel, marchaDe, vueltas, ajustarPanel } from './panel.js';
+import { crearPanel, ajustarPanel } from './panel.js';
+import { crearCaja } from './caja.js';
 import { crearCine } from './cine.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,10 +19,12 @@ render.shadowMap.enabled = true; render.shadowMap.type = T.PCFShadowMap; render.
 const escena = new T.Scene(), camara = new T.PerspectiveCamera(60, 1, 0.1, 1500);
 const cielo = new T.HemisphereLight('#fff', '#888', 0.95), sol = new T.DirectionalLight('#fff', 3);
 sol.castShadow = true; sol.shadow.mapSize.setScalar(tactil ? 1024 : 2048); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.04;
-Object.assign(sol.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, far: 220 });
+{ const a = tactil ? 30 : 46; Object.assign(sol.shadow.camera, { left: -a, right: a, top: a, bottom: -a, far: 220 }); }
 escena.add(cielo, sol, sol.target);
 const polvo = crearPolvo(escena);
-const cine = crearCine(render); let modelo, sombra, mod = MOTOS.find((m) => m.id === leer('moto', '')) ?? MOTOS[0];
+// Sombra sencilla bajo la moto para cuando se apagan las de verdad
+const mancha = new T.Mesh(new T.PlaneGeometry(1.5, 2.7).rotateX(-Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, vertexShader: 'varying vec2 q;void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 q;void main(){gl_FragColor=vec4(0.,0.,0.,.5*smoothstep(1.,.1,length(q)));}' })); mancha.visible = false; escena.add(mancha);
+const cine = crearCine(render), caja = crearCaja(); let modelo, sombra, mod = MOTOS.find((m) => m.id === leer('moto', '')) ?? MOTOS[0];
 
 let c, moto, mundo, fase = 'menu', previa = 'carrera', t = 0, cuenta = 0, traza = [], parciales = [], record = null, elegido = 0, acum = 0, avisoT = 0, orbita = 0, sonido = leer('sonido', true);
 const mirada = new T.Vector3(), pmrem = new T.PMREMGenerator(render), panel = crearPanel($('panel'));
@@ -43,10 +46,16 @@ function cargar(i) {
   c = crearCircuito(d); moto = crearMoto(c, mod); mundo = crearMundo(c, tactil);
   const e = new T.Scene(), suelo = new T.Mesh(new T.CircleGeometry(900, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: new T.Color(d.hierba[0]).multiplyScalar(0.5) })); suelo.position.y = -20; e.add(mundo.cielo, suelo);
   ambiente?.dispose(); ambiente = pmrem.fromScene(e, 0, 0.1, 1500); escena.environment = ambiente.texture; escena.environmentIntensity = 0.55; mundo.add(mundo.cielo); escena.add(mundo);
-  escena.fog = new T.Fog(d.niebla, d.lluvia ? 45 : 130, d.lluvia ? 480 : 900); sol.color.set(d.sol); sol.intensity = d.luz; cielo.color.set(d.cielo[1]).lerp(new T.Color('#fff1dc'), 0.6); cielo.groundColor.set(d.hierba[1]); polvo.color(d.lluvia ? '#dfe8ec' : d.pista === 'tierra' ? '#b08a62' : '#c9c2b4');
+  { const lejos = NIVELES[nivel][3]; escena.fog = new T.Fog(d.niebla, d.lluvia ? 45 : 130, (d.lluvia ? 480 : 900) * lejos); mundo.alcance(lejos); } sol.color.set(d.sol); sol.intensity = d.luz; cielo.color.set(d.cielo[1]).lerp(new T.Color('#fff1dc'), 0.6); cielo.groundColor.set(d.hierba[1]); polvo.color(d.lluvia ? '#dfe8ec' : d.pista === 'tierra' ? '#b08a62' : '#c9c2b4');
   document.documentElement.style.setProperty('--acento', d.acento);
   record = leer('record:' + d.id, null);
-  moto.colocar(20); dibujarMenu(); dibujarMapa();
+  moto.colocar(20); dibujarMenu(); dibujarMapa(); calentar();
+}
+
+// Dibuja una vez todo, en un rincón diminuto, para que nada se cargue a tirones en plena carrera.
+function calentar() {
+  const antes = []; escena.traverse((o) => { antes.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+  render.setViewport(0, 0, 2, 2); render.render(escena, camara); for (const [o, v, f] of antes) { o.visible = v; o.frustumCulled = f; } render.setViewport(0, 0, innerWidth, innerHeight);
 }
 
 function dibujarMenu() {
@@ -57,20 +66,20 @@ function dibujarMenu() {
   }));
   $('motos').replaceChildren(...MOTOS.map((m) => { const b = document.createElement('button'), n = document.createElement('b'), k = document.createElement('span'); n.textContent = m.nombre; k.textContent = m.clase; b.append(n, k); b.setAttribute('aria-pressed', m === mod); b.onclick = () => { if (m !== mod) { ponerMoto(m); $('motos').children[MOTOS.indexOf(m)].focus(); } }; return b; }));
   const de = (k, a) => (mod[k] - a) / (Math.max(...MOTOS.map((m) => m[k])) - a); $('ficha').replaceChildren(...[['Velocidad', de('punta', 25)], ['Aceleración', de('tira', 8)], ['Curvas', de('agarre', 0.8)], ['Tierra', de('tierra', 0.7)]].map(([t, v]) => { const l = document.createElement('div'), a = document.createElement('span'), i = document.createElement('i'); a.textContent = t; i.style.setProperty('--v', v); l.append(a, i); return l; }));
-  $('lemaMoto').textContent = mod.lema; $('lema').textContent = CIRCUITOS[elegido].lema; $('son').textContent = sonido ? 'Sonido: sí' : 'Sonido: no';
+  $('lemaMoto').textContent = mod.lema; $('lema').textContent = CIRCUITOS[elegido].lema; $('son').textContent = $('son2').textContent = sonido ? 'Sonido: sí' : 'Sonido: no';
 }
 
 let aMapa, fondoMapa;
 function dibujarMapa() {
-  const k = $('mapa'), g = k.getContext('2d', { willReadFrequently: true }), xs = c.p.map((p) => p.x), zs = c.p.map((p) => p.z), x0 = Math.min(...xs), z0 = Math.min(...zs);
+  const k = $('mapa'), g = k.getContext('2d'), xs = c.p.map((p) => p.x), zs = c.p.map((p) => p.z), x0 = Math.min(...xs), z0 = Math.min(...zs);
   const e = Math.min((k.width - 32) / (Math.max(...xs) - x0), (k.height - 32) / (Math.max(...zs) - z0));
   aMapa = (x, z) => [16 + (x - x0) * e, 16 + (z - z0) * e];
   g.clearRect(0, 0, k.width, k.height); g.beginPath(); c.p.forEach((p) => g.lineTo(...aMapa(p.x, p.z))); g.closePath(); g.lineJoin = 'round';
   g.lineWidth = 13; g.strokeStyle = '#14201fcc'; g.stroke(); g.lineWidth = 6; g.strokeStyle = '#fff4dc'; g.stroke();
-  fondoMapa = g.getImageData(0, 0, k.width, k.height);
+  fondoMapa = document.createElement('canvas'); fondoMapa.width = k.width; fondoMapa.height = k.height; fondoMapa.getContext('2d').drawImage(k, 0, 0);
 }
 function puntosMapa() {
-  const g = $('mapa').getContext('2d'); g.putImageData(fondoMapa, 0, 0);
+  const g = $('mapa').getContext('2d'); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.drawImage(fondoMapa, 0, 0);
   const punto = (x, z, r, col) => { g.beginPath(); g.arc(...aMapa(x, z), r, 0, 7); g.fillStyle = col; g.fill(); };
   if (sombra?.visible) punto(sombra.position.x, sombra.position.z, 7, '#9fb5b3');
   punto(moto.x, moto.z, 10, '#ff5a3c');
@@ -148,7 +157,7 @@ let au;
 function encender() {
   if (au || !sonido) return; try {
     const x = new AudioContext(), vol = x.createGain(), motor = x.createGain(), f = x.createBiquadFilter(), o1 = x.createOscillator(), o2 = x.createOscillator();
-    vol.gain.value = 0.5; motor.gain.value = 0; f.type = 'lowpass'; o1.type = 'sawtooth'; o2.type = 'square'; o1.connect(f); o2.connect(f); f.connect(motor).connect(vol).connect(x.destination); o1.start(); o2.start();
+    vol.gain.value = 0.5; motor.gain.value = 0; f.type = 'lowpass'; o1.type = 'triangle'; o2.type = 'sawtooth'; f.Q.value = 0.4; o1.connect(f); o2.connect(f); f.connect(motor).connect(vol).connect(x.destination); o1.start(); o2.start();
     const buf = x.createBuffer(1, x.sampleRate, x.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const r = x.createBufferSource(), rg = x.createGain(), rf = x.createBiquadFilter(); r.buffer = buf; r.loop = true; rf.type = 'bandpass'; rf.frequency.value = 1100; rg.gain.value = 0; r.connect(rf).connect(rg).connect(vol); r.start();
     au = { x, vol, motor, f, o1, o2, rg };
@@ -161,9 +170,9 @@ function estruendo() {
   for (let i = 0; i < 9; i++) { const o = x.createOscillator(), g = x.createGain(), k = n + Math.random() * 0.45; o.type = 'triangle'; o.frequency.value = i < 3 ? 110 + Math.random() * 90 : 1700 + Math.random() * 3200; g.gain.setValueAtTime(0.0001, n); g.gain.setValueAtTime(i < 3 ? 0.3 : 0.07, k); g.gain.exponentialRampToValueAtTime(0.0005, k + 0.16); o.connect(g).connect(au.vol); o.start(n); o.stop(k + 0.2); }
 }
 function sonar(gas) {
-  if (!au) return; const n = au.x.currentTime, on = sonido && (fase === 'carrera' || fase === 'salida'), marcha = marchaDe(moto.vel) - 1, rpm = 0.3 + 0.7 * vueltas(moto.vel) + marcha * 0.05, hz = (40 + rpm * 105) * (0.75 + mod.punta / 130);
-  au.o1.frequency.setTargetAtTime(hz, n, 0.04); au.o2.frequency.setTargetAtTime(hz / 2, n, 0.04); au.f.frequency.setTargetAtTime(350 + rpm * 1100 + gas * 700, n, 0.05);
-  au.motor.gain.setTargetAtTime(on ? 0.05 + gas * 0.06 : 0, n, 0.05); au.rg.gain.setTargetAtTime(on && moto.suelo ? Math.min(0.2, moto.fuera ? moto.vel * 0.005 : 0) : 0, n, 0.05);
+  if (!au) return; const n = au.x.currentTime, on = sonido && (fase === 'carrera' || fase === 'salida'), rpm = caja.rev, hz = (38 + rpm * 82) * (0.75 + mod.punta / 130);
+  au.o1.frequency.setTargetAtTime(hz, n, 0.04); au.o2.frequency.setTargetAtTime(hz / 2, n, 0.04); au.f.frequency.setTargetAtTime(180 + rpm * 480 + gas * 240, n, 0.06);
+  au.motor.gain.setTargetAtTime(on ? (0.03 + gas * 0.035) * (caja.corte > 0 ? 0.35 : 1) : 0, n, 0.04); au.rg.gain.setTargetAtTime(on && moto.suelo ? Math.min(0.08, moto.fuera ? moto.vel * 0.003 : 0) : 0, n, 0.05);
 }
 
 // Dentro de una venta la cámara no atraviesa paredes ni techo.
@@ -206,7 +215,7 @@ function apoyada() {
   const alto = (k) => { const x = moto.x + Math.sin(moto.h) * k, z = moto.z + Math.cos(moto.h) * k; return c.suelo(x, z, c.cerca(x, z, moto.idx)); }, a = alto(EJE), b = alto(-EJE);
   pie.y = (a + b) / 2; pie.cabeceo = -Math.atan2(a - b, EJE * 2); return { ...moto, ...pie };
 }
-let ultimo = performance.now();
+let ultimo = performance.now(), tPanel = 0;
 function cuadro(ahora) {
   requestAnimationFrame(cuadro); const dt = Math.min(0.1, (ahora - ultimo) / 1000); ultimo = ahora;
   let gas = 0;
@@ -219,7 +228,7 @@ function cuadro(ahora) {
 
   if (fase !== 'pausa') {
     if (moto.suelo && moto.vel > 8 && Math.random() < dt * ((moto.fuera ? 40 : 0) + (c.def.agarre < 0.9 ? moto.vel * 0.9 : 0))) polvo.echa(moto.x - Math.sin(moto.h) * 0.8, moto.y, moto.z - Math.cos(moto.h) * 0.8);
-    polvo.paso(dt); modelo.ver(apoyada()); if (sombra?.visible) verFantasma();
+    polvo.paso(dt); const ap = apoyada(); modelo.ver(ap); mancha.position.set(moto.x, (moto.suelo ? ap.y : c.suelo(moto.x, moto.z, c.cerca(moto.x, moto.z, moto.idx))) + 0.04, moto.z); mancha.rotation.set(moto.suelo ? ap.cabeceo : 0, moto.h, 0, 'YXZ'); if (sombra?.visible) verFantasma();
     if (enMenu()) {
       orbita += dt * 0.16; const a = moto.h - 1.5 + Math.sin(orbita) * 0.6, D = camara.aspect < 1 ? 5.2 : 3.7;
       camara.position.set(moto.x + Math.sin(a) * D, moto.y + 1.15, moto.z + Math.cos(a) * D); camara.fov = 50;
@@ -228,7 +237,8 @@ function cuadro(ahora) {
       const w = innerWidth, h = innerHeight; camara.setViewOffset(w, h, w > h ? -w * 0.17 : 0, w > h ? h * 0.06 : h * 0.12, w, h);
     } else { camara.clearViewOffset(); ponerCamara(1 - Math.exp(-7 * dt)); }
     $('reloj').textContent = reloj(t);
-    if (fase === 'carrera' || fase === 'salida') { puntosMapa(); panel(moto.vel, moto.impulso, c.def.acento, dt); }
+    caja.paso(moto.vel, mod.punta, gas, dt); tPanel += dt;
+    if ((fase === 'carrera' || fase === 'salida') && tPanel > (tactil ? 0.06 : 0)) { puntosMapa(); panel(moto.vel, caja, moto.impulso, c.def.acento, tPanel); tPanel = 0; }
     if (avisoT > 0 && (avisoT -= dt) <= 0) $('aviso').textContent = '';
   }
   sonar(gas); mundo.lluvia?.forEach((l) => { l.visible = !moto.dentro; });
@@ -236,13 +246,22 @@ function cuadro(ahora) {
   pintar(); ajustar(dt);
 }
 
-// El acabado de cine se quita solo si el equipo no puede con él.
-function pintar() { if (nitidez > 0.65) cine(escena, camara, fase === 'carrera' ? T.MathUtils.clamp((moto.vel - 22) / 36, 0, 1) : 0); else render.render(escena, camara); }
-
-// Si el equipo va justo, baja la resolución poco a poco hasta que vaya fluido.
-let nitidez = 1, lentos = 0, vistos = 0;
-function ajustar(dt) { vistos++; if (dt > 0.024) lentos++; if (vistos < 50) return; if (lentos > 30 && nitidez > 0.5) { nitidez *= 0.85; medir(); } vistos = lentos = 0; }
-function medir() { render.setPixelRatio(Math.min(devicePixelRatio, tactil ? 1.5 : 1.75) * nitidez); render.setSize(innerWidth, innerHeight, false); camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix(); }
+// Calidad: cada nivel alivia un poco más al equipo. En el móvil se empieza sin el acabado de cine.
+// Campos: resolución máxima, acabado de cine, sombras, distancia a la que se ve.
+const NIVELES = [[1.75, 1, 1, 1], [1.5, 0, 1, 1], [1.2, 0, 1, 0.8], [1, 0, 1, 0.65], [1, 0, 0, 0.5], [0.8, 0, 0, 0.45], [0.65, 0, 0, 0.4]];
+let nivel = Math.min(NIVELES.length - 1, Math.max(tactil ? 2 : 0, leer('nivel', 0))), suma = 0, vistos = -30, media = 0, inutil = 0;
+function pintar() { if (NIVELES[nivel][1]) cine(escena, camara, fase === 'carrera' ? T.MathUtils.clamp((moto.vel - 22) / 36, 0, 1) : 0); else render.render(escena, camara); }
+// Baja de nivel si no llega a unas 50 imágenes por segundo. Si bajar no sirve de nada (p. ej. móvil en ahorro, limitado a 30), para.
+function ajustar(dt) {
+  if (++vistos <= 0) return; suma += Math.min(dt, 0.1); if (vistos < 45) return; const m = suma / vistos; vistos = suma = 0;
+  if (media && m > media * 0.95) inutil++; else if (media) inutil = 0; media = 0;
+  if (m < 0.0205 || nivel === NIVELES.length - 1 || inutil > 2) return;
+  media = m; nivel++; vistos = -12; guardar('nivel', nivel); medir();
+}
+function medir() {
+  const [res, , sombras, lejos] = NIVELES[nivel]; render.setPixelRatio(Math.min(devicePixelRatio * Math.min(1, res), res)); render.setSize(innerWidth, innerHeight, false); camara.aspect = innerWidth / innerHeight; camara.far = 1500; camara.updateProjectionMatrix();
+  sol.castShadow = !!sombras; mancha.visible = !sombras; if (escena.fog && c) escena.fog.far = (c.def.lluvia ? 480 : 900) * lejos; mundo?.alcance(lejos);
+}
 addEventListener('resize', medir); medir();
 $('correr').onclick = $('otra').onclick = $('repetir').onclick = empezar; $('seguir').onclick = seguir; $('pausar').onclick = pausar;
 $('salir').onclick = $('cambiar').onclick = alMenu;
@@ -251,8 +270,8 @@ $('publicar').onsubmit = async (e) => {
   e.preventDefault(); const b = $('enviar'); nombre = $('nombre').value.replace(/\s+/g, ' ').trim(); b.disabled = true;
   if (await subir($('estadoTabla'))) guardar('nombre', nombre); else nombre = leer('nombre', ''); b.disabled = false;
 };
-$('son').onclick = () => { sonido = !sonido; guardar('sonido', sonido); dibujarMenu(); };
+$('son').onclick = $('son2').onclick = () => { sonido = !sonido; guardar('sonido', sonido); dibujarMenu(); };
 document.body.classList.toggle('tactil', tactil); $('marca').textContent = NOMBRE;
 await document.fonts.load('800 40px Saira').catch(() => {});
 ponerMoto(mod); cargar(0); pantalla('menu'); requestAnimationFrame(cuadro);
-if (location.hash === '#prueba') window.prueba = { teclas, piloto, get c() { return c; }, get moto() { return moto; }, get fase() { return fase; }, get modelo() { return modelo; }, SOL, get t() { return t; }, cargar, empezar, render, pintar, ponerMoto, MOTOS, get mundo() { return mundo; }, camara: ponerCamara, cam: camara, apoyada, escena, sol, ya() { cuenta = 0.001; } };
+if (location.hash === '#prueba') window.prueba = { teclas, piloto, get c() { return c; }, get moto() { return moto; }, get fase() { return fase; }, get modelo() { return modelo; }, caja, get nivel() { return nivel; }, SOL, get t() { return t; }, cargar, empezar, render, pintar, ponerMoto, MOTOS, get mundo() { return mundo; }, camara: ponerCamara, cam: camara, apoyada, escena, sol, ya() { cuenta = 0.001; } };

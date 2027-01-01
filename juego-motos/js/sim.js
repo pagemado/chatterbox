@@ -128,7 +128,7 @@ export function crearMoto(c, mod) {
     if (m.suelo) {
       vf += e.gas * mod.tira * Math.max(0, 1 - (vf / mod.punta) ** 2) * Math.min(1.1, 0.55 + 0.45 * agarre) * dt;
       if (e.freno) vf = vf > 0.5 ? Math.max(0, vf - 30 * (0.35 + 0.65 * agarre) * dt) : Math.max(-6, vf - 8 * dt);
-      vf -= vf * (m.fuera ? 0.75 : 0.06) * dt;
+      vf -= vf * (m.fuera ? 0.4 : 0.06) * dt;
       gir = e.giro * Math.min(2.5, (25 * agarre) / Math.max(Math.abs(vf), 5)) * clamp(vf / 5, -1, 1);
       vl *= Math.exp(-13 * agarre * dt);
     } else gir = e.giro * 0.6;
