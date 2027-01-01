@@ -32,9 +32,7 @@ h1{font-size:clamp(64px,10vw,124px);line-height:.85;font-weight:800;color:var(--
 .bien{color:#8ff0c0}.mal{color:#ffb09e}
 #mapa{position:fixed;top:calc(var(--t) + 56px);right:var(--r);width:130px}
 #pausar{position:fixed;top:var(--t);right:var(--r)}
-#marcador{position:fixed;right:var(--r);bottom:var(--b);text-align:right;text-shadow:0 2px 8px #14201fb0}
-#vel{font-weight:800;font-size:76px;line-height:.9;font-variant-numeric:tabular-nums}
-#barra{height:9px;width:170px;background:#14201fb0;border-radius:4px;margin-top:6px;overflow:hidden}#carga{display:block;height:100%;width:0;background:var(--acento)}
+#panel{position:fixed;right:var(--r);bottom:var(--b);width:clamp(170px,19vw,230px);filter:drop-shadow(0 6px 18px #000a)}
 #aviso{position:fixed;inset:24% 0 auto;text-align:center;font-weight:800;font-size:38px;pointer-events:none;text-shadow:0 3px 14px #14201fd0}
 #aviso.grande{font-size:120px;line-height:1}
 body:not([data-fase=carrera],[data-fase=salida]) #aviso{display:none}
@@ -46,8 +44,8 @@ h2{font-size:34px;line-height:1;font-weight:800;color:var(--acento)}
 .tactil #mandos{position:fixed;inset:auto var(--r) var(--b) var(--l);display:flex;gap:10px;align-items:end}
 #mandos span{flex:1}
 #mandos button{width:76px;height:76px;padding:0;touch-action:none;font-size:20px;background:#14201fa8}#mandos .fuerte{background:var(--roja);width:88px;height:88px}
-.tactil #marcador{top:calc(var(--t) + 62px);bottom:auto;left:var(--l);right:auto;text-align:left}.tactil #vel{font-size:40px}.tactil #barra{width:120px}.tactil #delta{position:absolute;top:0;left:calc(100% + 12px)}
-@media(max-aspect-ratio:1/1){#menu{inset:auto 0 0;width:auto;padding:70px var(--r) var(--b) var(--l);background:linear-gradient(0deg,#14201ff5 75%,#14201f00);gap:12px;max-height:72vh}#mandos button{width:66px}#mandos .fuerte{width:78px}}
+.tactil #panel{right:auto;left:50%;transform:translateX(-50%);width:132px;bottom:var(--b)}.tactil #delta{position:absolute;top:0;left:calc(100% + 12px)}
+@media(max-aspect-ratio:1/1){.tactil #panel{width:122px;bottom:calc(var(--b) + 96px)}#menu{inset:auto 0 0;width:auto;padding:70px var(--r) var(--b) var(--l);background:linear-gradient(0deg,#14201ff5 75%,#14201f00);gap:12px;max-height:72vh}#mandos button{width:66px}#mandos .fuerte{width:78px}}
 @media(max-height:480px){h1{font-size:54px}#menu{gap:7px;justify-content:start}#lema{font-size:18px}#circuitos button{min-height:44px;padding-block:2px}.ayuda-tactil{font-size:15px}.tactil #mapa{width:96px}}
 #tabla{max-height:calc(100dvh - 32px);bottom:auto;top:50%;transform:translate(-50%,-50%);overflow-y:auto}
 #lista{padding:0;list-style:none;counter-reset:p}#lista:empty{display:none}

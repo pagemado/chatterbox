@@ -11,7 +11,7 @@ export function azar(semilla) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-const MALLA = 150, LADO = 640;
+const MALLA = 290, LADO = 1260;
 
 export function crearCircuito(def) {
   const n = def.radios.length;
@@ -31,18 +31,35 @@ export function crearCircuito(def) {
   const curvatura = p.map((_, i) => giro(rumbo[(i + 3) % N] - rumbo[(i + N - 3) % N]) / (6 * paso));
   const hw = def.ancho;
 
-  // Terreno: colinas que se funden con la altura de la pista al acercarse a ella.
+  // Hasta dónde se puede llegar a cada lado: quitamiedos por fuera de las curvas y fachadas en el pueblo.
+  // muros[0] es el lado derecho y muros[1] el izquierdo.
+  const muros = [new Float32Array(N).fill(1e3), new Float32Array(N).fill(1e3)], valla = [new Uint8Array(N), new Uint8Array(N)];
+  for (let i = 0; i < N; i++) if (Math.abs(curvatura[i]) > 1 / 80) for (let k = -7; k <= 7; k++) valla[curvatura[i] > 0 ? 0 : 1][(i + k + N) % N] = 1;
+  const enCasas = (i) => (def.casas ?? []).some(([a, b]) => i / N >= a && i / N <= b);
+  for (let i = 0; i < N; i++) for (const l of [0, 1]) { if (enCasas(i)) { valla[l][i] = 0; muros[l][i] = hw + 2.5; } else if (valla[l][i]) muros[l][i] = hw + 1; }
+
+  const casas = [], rc = azar(31);
+  for (const [a, b] of def.casas ?? []) for (const lado of [1, -1]) for (let m = a * largo + 5; m < b * largo - 5;) {
+    const w = 7.5 + rc() * 3, i = Math.round((m + w / 2) / paso) % N, r = rumbo[i], lat = lado * (hw + 3 + 4.5);
+    casas.push({ x: p[i].x + Math.cos(r) * lat, y: p[i].y, z: p[i].z - Math.sin(r) * lat, w: w + 0.5, pisos: rc() > 0.45 ? 2 : 1, g: Math.atan2(-lado * Math.cos(r), lado * Math.sin(r)), v: rc() });
+    m += w; if (rc() > 0.86) m += 3;
+  }
+
+  // Terreno: colinas que se funden con la pista al acercarse y sierra caliza alrededor.
   const alto = new Float32Array((MALLA + 1) ** 2), dist = new Float32Array((MALLA + 1) ** 2);
   const colina = (x, z) => def.relieve * (0.5 * Math.sin(x * 0.021 + 1) * Math.cos(z * 0.018) + 0.3 * Math.sin(x * 0.043 - z * 0.037) + 0.15 * Math.cos(z * 0.09 + x * 0.05));
+  const ruido = (x, z) => { const i = Math.floor(x), j = Math.floor(z), h = (a, b) => { const q = Math.sin(a * 127.1 + b * 311.7 + n) * 43758.5453; return q - Math.floor(q); }, u = suave(0, 1, x - i), v = suave(0, 1, z - j); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
+  const sierra = (x, z, r) => { let s = 0, a = 0.55, f = 0.009; for (let o = 0; o < 5; o++) { s += a * (1 - Math.abs(2 * ruido(x * f + o * 9, z * f) - 1)); a *= 0.48; f *= 2.1; } return def.sierra * s * s * suave(245, 440, r + 45 * Math.sin(Math.atan2(z, x) * 3 + n)); };
   for (let j = 0; j <= MALLA; j++) for (let i = 0; i <= MALLA; i++) {
-    const x = (i / MALLA - 0.5) * LADO, z = (j / MALLA - 0.5) * LADO;
+    const x = (i / MALLA - 0.5) * LADO, z = (j / MALLA - 0.5) * LADO, r = Math.hypot(x, z), k = j * (MALLA + 1) + i;
+    if (r > 300) { alto[k] = colina(x, z) + sierra(x, z, r); dist[k] = 999; continue; }
     let sw = 0, sy = 0, m = 1e9;
     for (let k = 0; k < N; k += 2) {
       const d2 = (p[k].x - x) ** 2 + (p[k].z - z) ** 2 + 0.5, w = 1 / (d2 * d2);
       sw += w; sy += w * p[k].y; if (d2 < m) m = d2;
     }
-    const d = Math.sqrt(m), q = suave(hw + 7, hw + 55, d), k = j * (MALLA + 1) + i;
-    alto[k] = (sy / sw - 0.7) * (1 - q) + colina(x, z) * q; dist[k] = d;
+    const d = Math.sqrt(m), q = suave(hw + 7, hw + 50, d);
+    alto[k] = (sy / sw - 0.7) * (1 - q) + (colina(x, z) + sierra(x, z, r)) * q; dist[k] = d;
   }
   const enMalla = (datos, x, z) => {
     const u = clamp((x / LADO + 0.5) * MALLA, 0, MALLA - 0.001), v = clamp((z / LADO + 0.5) * MALLA, 0, MALLA - 0.001);
@@ -50,13 +67,15 @@ export function crearCircuito(def) {
     return (datos[k] * (1 - a) + datos[k + 1] * a) * (1 - b) + (datos[k + MALLA + 1] * (1 - a) + datos[k + MALLA + 2] * a) * b;
   };
 
-  const rnd = azar(def.id.length * 977 + n), objetos = [];
-  for (let t = 0; t < 5000 && objetos.length < 260; t++) {
-    const x = (rnd() - 0.5) * 560, z = (rnd() - 0.5) * 520, d = enMalla(dist, x, z);
-    if (d < hw + 9 || (d > 70 && rnd() > 0.35)) continue;
-    const y = enMalla(alto, x, z);
-    if (def.agua !== undefined && y < def.agua + 0.3) continue;
-    objetos.push({ x, y, z, e: 0.7 + rnd() * 0.8, g: rnd() * 6.28 });
+  // Los árboles cercanos chocan; los lejanos (sin r) solo visten la sierra.
+  const rnd = azar(def.id.length * 977 + n), objetos = [], lejanos = [];
+  for (let t = 0; t < 30000 && (objetos.length < def.arboles || lejanos.length < def.arboles * 2); t++) {
+    const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * 430, x = Math.cos(a) * rr, z = Math.sin(a) * rr, d = enMalla(dist, x, z), y = enMalla(alto, x, z);
+    if (d < hw + 7 || Math.abs(enMalla(alto, x + 4, z) - y) + Math.abs(enMalla(alto, x, z + 4) - y) > 5) continue;
+    if (def.agua !== undefined && y < def.agua + 0.5) continue;
+    if (casas.some((k) => Math.abs(k.x - x) < 12 && Math.abs(k.z - z) < 12)) continue;
+    const o = { x, y, z, e: 0.75 + rnd() * 0.6, g: rnd() * 6.28 };
+    if (d < 42) { if (objetos.length < def.arboles) objetos.push(o); } else if (lejanos.length < def.arboles * 2) lejanos.push(o);
   }
 
   // Punto más cercano de la pista buscando solo alrededor del índice conocido.
@@ -70,7 +89,7 @@ export function crearCircuito(def) {
     return { idx: mejor, s, lat, d: Math.max(Math.abs(lat), Math.sqrt(m) - paso), yPista };
   };
   const suelo = (x, z, c) => { const q = suave(hw + 0.6, hw + 3.5, c.d); return c.yPista * (1 - q) + enMalla(alto, x, z) * q; };
-  return { def, p, N, paso, largo, rumbo, curvatura, hw, alto, dist, MALLA, LADO, objetos, cerca, suelo };
+  return { def, p, N, paso, largo, rumbo, curvatura, hw, alto, dist, MALLA, LADO, objetos, lejanos, casas, valla, enCasas, muros, enMalla, cerca, suelo };
 }
 
 const G = 20, V_MAX = 47;
@@ -105,7 +124,7 @@ export function crearMoto(c) {
     m.x += m.vx * dt; m.z += m.vz * dt;
 
     for (const o of c.objetos) {
-      const dx = m.x - o.x, dz = m.z - o.z, r = 0.9 * o.e + 0.5, d2 = dx * dx + dz * dz;
+      const dx = m.x - o.x, dz = m.z - o.z, r = 0.35 * o.e + 0.45, d2 = dx * dx + dz * dz;
       if (d2 < r * r) {
         const d = Math.sqrt(d2) || 1, nx = dx / d, nz = dz / d, vn = m.vx * nx + m.vz * nz;
         m.x = o.x + nx * r; m.z = o.z + nz * r;
@@ -113,7 +132,14 @@ export function crearMoto(c) {
       }
     }
 
-    const q = c.cerca(m.x, m.z, m.idx);
+    let q = c.cerca(m.x, m.z, m.idx);
+    const lado = Math.sign(q.lat) || 1, tope = c.muros[lado > 0 ? 1 : 0][q.idx], pasa = Math.abs(q.lat) - tope;
+    if (pasa > 0 && pasa < 2.5) {
+      const r = c.rumbo[q.idx], nx = -lado * Math.cos(r), nz = lado * Math.sin(r), vn = m.vx * nx + m.vz * nz;
+      m.x += nx * pasa; m.z += nz * pasa;
+      if (vn < 0) { m.golpe = -vn; const k = Math.max(0.5, 1 + vn * 0.035) * (1 - 0.5 * dt); m.vx = (m.vx - 1.25 * vn * nx) * k; m.vz = (m.vz - 1.25 * vn * nz) * k; }
+      q = c.cerca(m.x, m.z, m.idx);
+    }
     m.idx = q.idx;
     const vueltas = Math.round((m.avance - q.idx * c.paso) / c.largo);
     m.avance = vueltas * c.largo + q.idx * c.paso + q.s;
