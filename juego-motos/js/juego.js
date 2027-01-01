@@ -140,7 +140,6 @@ addEventListener('keydown', (e) => {
   const corriendo = fase === 'carrera' || fase === 'salida';
   if (e.code === 'Escape' && !e.repeat) { corriendo ? pausar() : fase === 'tabla' ? cerrarTabla() : fase === 'pausa' ? seguir() : 0; return; }
   if (e.code === 'KeyR' && !e.repeat && fase !== 'menu' && fase !== 'tabla') return empezar();
-  if (corriendo && caja.manual && !e.repeat) { const n = /^(?:Digit|Numpad)([1-6])$/.exec(e.code); if (n) cambiar(+n[1]); else if (e.code === 'KeyE') cambiar(caja.marcha + 1); else if (e.code === 'KeyQ') cambiar(caja.marcha - 1); }
   if (MAPA[e.code] && corriendo) { teclas.add(MAPA[e.code]); e.preventDefault(); }
 });
 addEventListener('keyup', (e) => teclas.delete(MAPA[e.code]));
@@ -150,19 +149,11 @@ for (const b of document.querySelectorAll('[data-tecla]')) {
   for (const x of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(x, () => teclas.delete(b.dataset.tecla));
   b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
-function cambiar(m) { if (fase === 'carrera' && caja.manual && caja.pon(m) < 0) aviso('Frena antes de bajar', 'mal', 0.7); }
-for (const b of document.querySelectorAll('[data-cambio]')) { b.addEventListener('pointerdown', (e) => { e.preventDefault(); cambiar(caja.marcha + +b.dataset.cambio); }); b.addEventListener('contextmenu', (e) => e.preventDefault()); }
-// Acelerador táctil: la altura del dedo decide cuánto gas se da.
-let giro = 0, mano = 0, gasV = 0;
-const puno = (v) => { mano = v; $('gas').style.setProperty('--g', v); }, soltar = () => { teclas.clear(); gasV = 0; puno(0); };
-{ const b = $('gas'), mide = (e) => { const q = b.getBoundingClientRect(); puno(T.MathUtils.clamp(0.2 + ((q.bottom - e.clientY) / q.height) * 1.1, 0.25, 1)); };
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); mide(e); }); b.addEventListener('pointermove', (e) => { if (mano && b.hasPointerCapture(e.pointerId)) mide(e); });
-  for (const x of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(x, () => puno(0)); b.addEventListener('contextmenu', (e) => e.preventDefault()); }
+let giro = 0;
+const soltar = () => teclas.clear();
 function entrada(dt) {
   const meta = (teclas.has('izq') ? 1 : 0) - (teclas.has('der') ? 1 : 0); giro += T.MathUtils.clamp(meta - giro, -dt * 7, dt * 7);
-  // Con el teclado el gas sube poco a poco: a toques se dosifica.
-  const pide = teclas.has('freno') ? 0 : teclas.has('gas') ? 1 : mano; gasV = pide > gasV ? Math.min(pide, gasV + dt * (mano ? 9 : 3.5)) : Math.max(pide, gasV - dt * 9);
-  return { gas: gasV, freno: teclas.has('freno'), giro, marcha: caja.manual ? caja.marcha : 0, corte: caja.corte > 0 };
+  return { gas: teclas.has('gas') && !teclas.has('freno') ? 1 : 0, freno: teclas.has('freno'), giro };
 }
 
 // Sonido sintetizado
@@ -315,9 +306,6 @@ $('publicar').onsubmit = async (e) => {
   e.preventDefault(); const b = $('enviar'); nombre = $('nombre').value.replace(/\s+/g, ' ').trim(); b.disabled = true;
   if (await subir($('estadoTabla'))) guardar('nombre', nombre); else nombre = leer('nombre', ''); b.disabled = false;
 };
-caja.manual = leer('manual', true);
-const verCambio = () => { document.body.classList.toggle('manual', caja.manual); for (const b of document.querySelectorAll('.cambio')) b.textContent = caja.manual ? 'Marchas: a mano' : 'Marchas: solas'; }; verCambio();
-for (const b of document.querySelectorAll('.cambio')) b.onclick = () => { caja.manual = !caja.manual; guardar('manual', caja.manual); verCambio(); };
 $('son').onclick = $('son2').onclick = () => { sonido = !sonido; guardar('sonido', sonido); dibujarMenu(); };
 document.body.classList.toggle('tactil', tactil); $('marca').textContent = NOMBRE;
 await document.fonts.load('800 40px Saira').catch(() => {});

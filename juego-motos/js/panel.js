@@ -1,4 +1,4 @@
-// Cuadro de instrumentos: aguja de velocidad, revoluciones, marcha e impulso.
+// Cuadro de instrumentos: aguja de velocidad, revoluciones e impulso.
 let TOPE = 180; const INI = Math.PI * 0.75, ARCO = Math.PI * 1.5;
 export const ajustarPanel = (mod) => { TOPE = mod.tope; };
 export function crearPanel(k) {
@@ -13,13 +13,10 @@ export function crearPanel(k) {
   };
   return (ms, caja, carga, acento, dt) => {
     if (hecho !== acento + TOPE) pinta(acento); const v = ms * 3.6; aguja += (v - aguja) * Math.min(1, dt * 12); g.clearRect(0, 0, L, L); g.drawImage(fondo, 0, 0); g.lineCap = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const m = caja.marcha, rev = caja.rev, arco = (r, a, b, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(c, c, r, a, b); g.stroke(); };
+    const rev = caja.rev, arco = (r, a, b, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(c, c, r, a, b); g.stroke(); };
     arco(112, INI, INI + ARCO, '#ffffff1c', 9); arco(112, INI, INI + ARCO * rev, rev > 0.9 ? '#ff5a3c' : acento, 9);
     arco(212, Math.PI * 0.32, Math.PI * 0.68, '#ffffff22', 10); if (carga > 0.01) arco(212, Math.PI * (0.68 - 0.36 * carga), Math.PI * 0.68, acento, 10);
     const a = ang(aguja); g.save(); g.translate(c, c); g.rotate(a); g.shadowColor = '#000a'; g.shadowBlur = 10; g.fillStyle = '#ff5a3c'; g.beginPath(); g.moveTo(100, -7); g.lineTo(196, -2); g.lineTo(196, 2); g.lineTo(100, 7); g.fill(); g.restore();
-    g.fillStyle = '#fff4dc'; g.font = '800 116px Saira'; g.fillText(Math.round(v), c, c + 6); g.fillStyle = acento;
-    if (caja.manual) { // marcha en grande y flecha cuando toca cambiar
-      const p = caja.pide; g.font = '800 92px Saira'; if (p) g.fillStyle = p > 0 ? '#ff5a3c' : '#8fd0ff'; g.fillText(m, c, 396); if (p) { g.beginPath(); g.moveTo(c + 46, 396 + p * 12); g.lineTo(c + 82, 396 + p * 12); g.lineTo(c + 64, 396 - p * 18); g.fill(); }
-    } else { g.font = '800 58px Saira'; g.fillText(ms < 0.5 ? 'N' : m, c, 388); }
+    g.fillStyle = '#fff4dc'; g.font = '800 116px Saira'; g.fillText(Math.round(v), c, c + 6);
   };
 }
