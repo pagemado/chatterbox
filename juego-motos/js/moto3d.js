@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { relieve } from './texturas.js';
 import { marchas } from './motos.js';
+import { libreria, prenda, mono, matricula, franja, letras } from './pintura.js';
 
 // Junta todas las piezas de un grupo que comparten material en una sola malla.
 export function fundir(grupo) {
@@ -29,10 +30,23 @@ export function tripa(puntos, lados = 16, pasos = 20) {
   for (let j = 0; j < ult; j++) for (let l = 0; l < lados; l++) { const a = j * (lados + 1) + l, b = a + lados + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
+// Carrocería curva: secciones [z, y de abajo, y de arriba, medio ancho abajo, medio ancho arriba, desvío lateral],
+// unidas con suavidad. p da la forma del corte: 2 es redondo, 4 casi cuadrado.
+export function casco(sec, p = 2.6, lados = 24, pasos = 20) {
+  const pos = [], uv = [], idx = [], n = sec.length - 1, cr = (a, b, c, d, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))), pot = (v) => Math.sign(v) * Math.abs(v) ** (2 / p);
+  const S = sec[0][0] < sec[n][0] ? sec : [...sec].reverse(), en = (k, u) => { const f = u * n, i = Math.min(n - 1, f | 0), g = (q) => S[Math.max(0, Math.min(n, q))][k] ?? 0; return cr(g(i - 1), g(i), g(i + 1), g(i + 2), f - i); };
+  for (let j = -2; j <= pasos + 2; j++) { const u = Math.min(1, Math.max(0, j / pasos)), e = j < 0 ? (j + 2) / 2 : j > pasos ? (pasos + 2 - j) / 2 : 1, [z, a, b, wa, wb, x0] = [0, 1, 2, 3, 4, 5].map((k) => en(k, u)), q = 0.75 * e + 0.25 * Math.sqrt(e);
+    for (let i = 0; i <= lados; i++) { const t = (i / lados) * Math.PI * 2, sy = pot(Math.sin(t)); pos.push(x0 + pot(Math.cos(t)) * (wa + (wb - wa) * (sy + 1) / 2) * q, (a + b) / 2 + (sy * (b - a) / 2) * q, z); uv.push(i / lados, u); } }
+  for (let j = 0; j < pasos + 4; j++) for (let i = 0; i < lados; i++) { const a = j * (lados + 1) + i, c = a + lados + 1; idx.push(a, a + 1, c, a + 1, c + 1, c); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const N = g.attributes.normal; for (let j = 0; j < pasos + 5; j++) { const a = j * (lados + 1), b = a + lados, x = N.getX(a) + N.getX(b), y = N.getY(a) + N.getY(b), z = N.getZ(a) + N.getZ(b), l = Math.hypot(x, y, z) || 1; for (const k of [a, b]) N.setXYZ(k, x / l, y / l, z / l); } return g;
+}
+// Redondea las esquinas de una silueta.
+function redonda(v) { const f = new T.Shape(), n = v.length; for (let i = 0; i < n; i++) { const a = v[(i + n - 1) % n], b = v[i], c = v[(i + 1) % n], da = Math.min(0.03, a.distanceTo(b) * 0.35) / (a.distanceTo(b) || 1), dc = Math.min(0.03, c.distanceTo(b) * 0.35) / (c.distanceTo(b) || 1), p = b.clone().lerp(a, da), q = b.clone().lerp(c, dc); f[i ? 'lineTo' : 'moveTo'](p.x, p.y); f.quadraticCurveTo(b.x, b.y, q.x, q.y); } f.closePath(); return f; }
 // Plástico: silueta lateral [z, y] con grosor y cantos redondeados.
 export function plastico(puntos, grosor, recto, bisel = 0.014, ancho) {
-  const v = puntos.map((p) => new T.Vector2(...p)), f = recto ? new T.Shape(v) : new T.Shape(new T.SplineCurve([...v, v[0]]).getPoints(40));
-  const r = Math.min(bisel, grosor * 0.4), g = new T.ExtrudeGeometry(f, { depth: grosor - r * 2, bevelSize: r, bevelOffset: -r, bevelThickness: r, bevelSegments: 4, curveSegments: 8 });
+  const v = puntos.map((p) => new T.Vector2(...p)), f = recto ? redonda(v) : new T.Shape(new T.SplineCurve([...v, v[0]]).getPoints(40));
+  const r = Math.min(bisel, grosor * 0.4), g = new T.ExtrudeGeometry(f, { depth: grosor - r * 2, bevelSize: r, bevelOffset: -r, bevelThickness: r, bevelSegments: 2, curveSegments: 3 });
   g.translate(0, 0, -(grosor - r * 2) / 2); g.rotateY(-Math.PI / 2);
   if (ancho) { const a = g.attributes.position; for (let i = 0; i < a.count; i++) a.setX(i, a.getX(i) * ancho(a.getZ(i), a.getY(i))); g.computeVertexNormals(); }
   return g;
@@ -46,8 +60,8 @@ export function crearModelo(tipo = 'scooter', fantasma = false) {
   const raiz = new T.Group(), cuerpo = new T.Group(); raiz.add(cuerpo); raiz.rotation.order = 'YXZ';
   const aire = fantasma && new T.MeshBasicMaterial({ color: '#dff3ff', transparent: true, opacity: 0.16, depthWrite: false });
   const m = (color, o = {}) => aire || new T.MeshStandardMaterial({ color, roughness: 0.6, normalScale: new T.Vector2(0.22, 0.22), ...o });
-  const lacado = (color, metalness = 0) => aire || new T.MeshPhysicalMaterial({ color, metalness, roughness: 0.36, clearcoat: 0.8, clearcoatRoughness: 0.18 });
-  const plata = lacado('#b4b6b8', 0.45), lima = lacado('#a9cf0c'), negro = m('#1b1d1f', { roughness: 0.55 }), mate = m('#26292b', { roughness: 0.75 }), asiento = m('#2e3032', { roughness: 0.85, normalMap: relieve }), goma = m('#141516', { roughness: 0.93 }),
+  const lacado = (color, metalness = 0) => aire || new T.MeshPhysicalMaterial({ color, metalness, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 1.6 });
+  const plata = aire || (tipo === 'scooter' ? libreria((g, X, Y) => { const q = g.createLinearGradient(0, Y(1.1), 0, Y(0.2)); q.addColorStop(0, '#d3d6d8'); q.addColorStop(0.5, '#b2b6b9'); q.addColorStop(1, '#868b8f'); g.fillStyle = q; g.fillRect(0, 0, 1024, 1144); franja(g, X, Y, [[-0.62, 0.72], [-0.1, 0.63], [-0.12, 0.6], [-0.62, 0.69]], '#24282a'); letras(g, 'LINCE', X(-0.33), Y(0.655), 30, '#24282a'); franja(g, X, Y, [[0.3, 0.9], [0.62, 0.7], [0.66, 0.72], [0.34, 0.94]], '#a9cf0c'); }, '#b4b6b8', { metalness: 0.5 }) : null), lima = lacado('#a9cf0c'), negro = m('#1b1d1f', { roughness: 0.55 }), mate = m('#26292b', { roughness: 0.75 }), asiento = m('#2e3032', { roughness: 0.85, normalMap: relieve }), goma = m('#141516', { roughness: 0.93 }),
     metal = m('#c2c6c8', { metalness: 1, roughness: 0.28 }), acero = m('#9a9ea0', { metalness: 0.9, roughness: 0.4 }), fundido = m('#6f7375', { metalness: 0.6, roughness: 0.55 }), ambar = m('#e07a12', { roughness: 0.3, metalness: 0.3, emissive: '#7a3500', emissiveIntensity: 0.4 }),
     roja = m('#c3121c', { emissive: '#ff1a14', emissiveIntensity: 0.8, roughness: 0.2 }), luz = m('#f4f8fa', { emissive: '#eef6ff', emissiveIntensity: 1.5, roughness: 0.1 }), vidrio = m('#20272b', { roughness: 0.08, metalness: 0.4 }),
     cristal = aire || new T.MeshPhysicalMaterial({ color: '#aebcc2', transparent: true, opacity: 0.34, roughness: 0.05, side: T.DoubleSide, depthWrite: false });
@@ -71,7 +85,7 @@ export function crearModelo(tipo = 'scooter', fantasma = false) {
     pon(w, new T.ExtrudeGeometry(f, { depth: 0.004, bevelEnabled: false, curveSegments: 20 }).rotateY(Math.PI / 2), metal, -0.058); for (let i = 0; i < 5; i++) pon(w, caja(0.006, disco * 1.25, 0.013), negro, -0.055, 0, 0, (i / 5) * Math.PI);
     return fundir(w);
   };
-  if (tipo !== 'scooter') return marchas(tipo, { raiz, cuerpo, aire, m, lacado, pon, tubo, recta, ambos, caja, cil, rueda, goma, metal, acero, fundido, negro, mate, asiento, roja, luz, vidrio, cristal, ambar });
+  if (tipo !== 'scooter') return marchas(tipo, { raiz, cuerpo, aire, m, lacado, pon, tubo, recta, ambos, caja, cil, rueda, goma, metal, acero, fundido, negro, mate, asiento, roja, luz, vidrio, cristal, ambar, matricula: () => m('#fff', { roughness: 0.35, map: matricula() }) });
   const [zt, yt] = P(430, 915), trasera = rueda(cuerpo, yt, zt, 0.13, 0.098);
 
   // Motor, basculante y escape
@@ -94,7 +108,7 @@ export function crearModelo(tipo = 'scooter', fantasma = false) {
   chapa([[305, 385], [330, 370], [580, 394], [640, 425], [720, 458], [820, 468], [925, 460], [985, 505], [1036, 590], [1010, 628], [930, 606], [850, 560], [720, 520], [625, 502], [560, 452], [400, 412]], 0.3, asiento, 0.045, (z) => 0.66 + 0.34 * T.MathUtils.smoothstep(z, -0.8, -0.3) - 0.2 * T.MathUtils.smoothstep(z, -0.12, 0.05));
   ambos((s) => tubo(cuerpo, [V(250, 368, s * 0.07), V(330, 385, s * 0.12), V(440, 425, s * 0.15), V(540, 455, s * 0.16), V(572, 485, s * 0.155), V(500, 480, s * 0.15)], 0.014, plata));
   chapa([[283, 420], [328, 428], [352, 498], [318, 486]], 0.17, roja, 0.01);
-  chapa([[410, 512], [158, 562], [158, 578], [232, 580], [198, 650], [130, 812], [150, 800], [248, 650], [268, 582], [420, 545]], 0.09, negro, 0.006); const matri = pon(cuerpo, caja(0.19, 0.13, 0.006), m('#eceae2', { roughness: 0.4 }), ...V(168, 690, 0)); matri.rotation.x = -0.4;
+  chapa([[410, 512], [158, 562], [158, 578], [232, 580], [198, 650], [130, 812], [150, 800], [248, 650], [268, 582], [420, 545]], 0.09, negro, 0.006); const matri = pon(cuerpo, caja(0.19, 0.13, 0.006), mate, ...V(168, 690, 0)); matri.rotation.x = -0.4; const pla = pon(cuerpo, new T.PlaneGeometry(0.18, 0.12).rotateY(Math.PI), m('#fff', { roughness: 0.35, map: matricula() }), ...V(163, 691, 0)); pla.rotation.x = -0.4;
 
   // Frontal, faros, pico y pantalla
   const morro = (z) => 1 - 0.5 * T.MathUtils.smoothstep(z, 0.3, 0.72);
@@ -127,13 +141,13 @@ export function crearModelo(tipo = 'scooter', fantasma = false) {
 
   // Piloto: ropa de calle, chaqueta de protección y casco integral
   const p = new T.Group(); cuerpo.add(p);
-  const chaq = m('#2c3134', { roughness: 0.85, normalMap: relieve }), vaq = m('#35506f', { roughness: 0.95, normalMap: relieve }), guante = m('#17191a', { roughness: 0.8 }), bota = m('#dcdad2', { roughness: 0.7 }), limaT = m('#a9cf0c', { roughness: 0.8 }), casc = lacado('#d9dbdc', 0.1), visor = m('#101418', { roughness: 0.06, metalness: 0.7 });
+  const chaq = aire || prenda(mono('#a9cf0c', '#202426', '#dfe2e2'), '#3a4043', [0.83, -0.25], [1.35, -0.11], { roughness: 0.75 }), vaq = m('#35506f', { roughness: 0.95, normalMap: relieve }), guante = m('#17191a', { roughness: 0.8 }), bota = m('#dcdad2', { roughness: 0.7 }), limaT = m('#a9cf0c', { roughness: 0.8 }), casc = lacado('#d9dbdc', 0.1), visor = m('#101418', { roughness: 0.06, metalness: 0.7 });
   const G = (pts, mt, l, n) => pon(p, tripa(pts, l, n), mt);
-  G([[0, 0.83, -0.25, 0.165, 0.13], [0, 0.95, -0.25, 0.15, 0.115], [0, 1.15, -0.2, 0.18, 0.12], [0, 1.3, -0.13, 0.185, 0.105], [0, 1.39, -0.1, 0.075, 0.07]], chaq, 24, 26); G([[0, 1.1, -0.215, 0.179, 0.129], [0, 1.15, -0.2, 0.189, 0.129]], limaT, 24, 5); G([[0, 0.8, -0.25, 0.168, 0.13], [0, 0.86, -0.25, 0.166, 0.13]], vaq, 22, 5);
+  G([[0, 0.83, -0.25, 0.165, 0.13], [0, 0.95, -0.25, 0.15, 0.115], [0, 1.15, -0.2, 0.18, 0.12], [0, 1.3, -0.13, 0.185, 0.105], [0, 1.39, -0.1, 0.075, 0.07]], chaq, 24, 26); G([[0, 0.8, -0.25, 0.168, 0.13], [0, 0.86, -0.25, 0.166, 0.13]], vaq, 22, 5);
   ambos((s) => {
     G([[s * 0.09, 0.84, -0.22, 0.09, 0.1], [s * 0.15, 0.86, 0, 0.085, 0.088], [s * 0.19, 0.82, 0.19, 0.063, 0.068]], vaq); G([[s * 0.19, 0.83, 0.18, 0.064, 0.068], [s * 0.2, 0.66, 0.21, 0.06, 0.063], [s * 0.205, 0.44, 0.19, 0.052, 0.056]], vaq);
     G([[s * 0.205, 0.47, 0.18, 0.046, 0.05], [s * 0.205, 0.4, 0.18, 0.045, 0.05]], bota, 14, 6); G([[s * 0.205, 0.385, 0.14, 0.042, 0.036], [s * 0.208, 0.385, 0.24, 0.048, 0.036], [s * 0.21, 0.372, 0.35, 0.04, 0.025]], bota); pon(p, caja(0.088, 0.018, 0.27), guante, s * 0.207, 0.35, 0.24);
-    G([[s * 0.16, 1.3, -0.13, 0.075, 0.08], [s * 0.26, 1.18, -0.08, 0.063, 0.065], [s * 0.315, 1.07, 0.0, 0.053, 0.055]], chaq); G([[s * 0.315, 1.075, -0.01, 0.054, 0.056], [s * 0.315, 1.065, 0.08, 0.046, 0.046], [s * 0.31, 1.075, 0.13, 0.036, 0.036]], chaq); G([[s * 0.243, 1.2, -0.09, 0.071, 0.073], [s * 0.26, 1.18, -0.08, 0.07, 0.072]], limaT, 16, 4);
+    G([[s * 0.16, 1.3, -0.13, 0.075, 0.08], [s * 0.26, 1.18, -0.08, 0.063, 0.065], [s * 0.315, 1.07, 0.0, 0.053, 0.055]], chaq); G([[s * 0.315, 1.075, -0.01, 0.054, 0.056], [s * 0.315, 1.065, 0.08, 0.046, 0.046], [s * 0.31, 1.075, 0.13, 0.036, 0.036]], chaq);
     G([[s * 0.31, 1.075, 0.115, 0.037, 0.034], [s * 0.308, 1.08, 0.165, 0.047, 0.036], [s * 0.305, 1.062, 0.195, 0.042, 0.03]], guante, 14, 8);
   });
   const cabeza = new T.Group(); cabeza.position.set(0, 1.53, -0.06); p.add(cabeza);

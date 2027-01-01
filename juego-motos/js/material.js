@@ -10,8 +10,8 @@ export function mural(m) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwM=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 wM;uniform sampler2D uN;').replace('#include <map_fragment>', `#include <map_fragment>
 float hz=wM.x*.71+wM.z*.7;vec3 m1=texture2D(uN,vec2(hz*.05,wM.y*.05+wM.x*.013)).rgb,m2=texture2D(uN,vec2(hz*.42,wM.y*.035)).rgb;
-float ch=smoothstep(.5,.78,m2.g)*smoothstep(.38,.62,m1.r);diffuseColor.rgb*=mix(vec3(1.),vec3(.78,.74,.66),ch*.3);diffuseColor.rgb*=1.04+m1.g*.2;
-diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.86,.78,.66),smoothstep(.6,.7,m1.b*.4+m1.r*.6)*.25);`);
+float ch=smoothstep(.5,.78,m2.g)*smoothstep(.38,.62,m1.r);diffuseColor.rgb*=mix(vec3(1.),vec3(.8,.77,.7),ch*.2);diffuseColor.rgb*=1.1+m1.g*.16;
+diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.9,.84,.74),smoothstep(.6,.7,m1.b*.4+m1.r*.6)*.2);`);
   };
   return m;
 }

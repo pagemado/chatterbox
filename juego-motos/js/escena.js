@@ -5,6 +5,7 @@ import { azar } from './sim.js';
 import { lienzo, ruido, relieve, ondas, pista, hojas, fachada, encalado, losas, tejas, corteza, una, relieveDe } from './texturas.js';
 import { fundir } from './moto3d.js';
 import { crearVenta } from './venta.js';
+import { crearHitos } from './hitos.js';
 import { mural, reloj, VIENTO } from './material.js';
 export { crearModelo } from './moto3d.js';
 
@@ -101,7 +102,7 @@ function plantar(g, c, tipo, tactil) {
   const a = ARBOLES[tipo](), tr = new T.Group(), mt = mat('#fff', { map: corteza(), roughness: 1 }), o = new T.Object3D();
   for (const [r1, r2, h, x, y, z, rx, rz] of a.tronco) { const k = new T.Mesh(new T.CylinderGeometry(r2, r1, h, 9), mt); k.position.set(x, y, z); k.rotation.set(rx, 0, rz); tr.add(k); } fundir(tr);
   const mh = materialHojas(hojas[tipo]()), r = azar(9), q = new T.Color();
-  for (const [lista, sombra] of [[c.objetos, true], [tactil ? c.lejanos.slice(0, c.lejanos.length / 2) : c.lejanos, false]]) for (const [geo, m] of [[a.copa, mh], [tr.children[0].geometry, mt]]) {
+  for (const [lista, sombra] of [[c.objetos.filter((e) => !e.hito), true], [tactil ? c.lejanos.slice(0, c.lejanos.length / 2) : c.lejanos, false]]) for (const [geo, m] of [[a.copa, mh], [tr.children[0].geometry, mt]]) {
     repartir(g, geo, m, lista.map((e) => { o.position.set(e.x, e.y - 0.1, e.z); o.rotation.y = e.g; o.scale.setScalar(e.e); o.updateMatrix(); return { m: o.matrix.clone(), c: m === mh ? q.setHSL(0.13 + r() * 0.08, 0.25, 0.66 + r() * 0.24).clone() : null }; }), { sombra, recibe: sombra });
   }
   // Hierba y piedras junto a la carretera
@@ -109,7 +110,7 @@ function plantar(g, c, tipo, tactil) {
   const piedra = new T.IcosahedronGeometry(0.3, 1), pp = piedra.attributes.position; for (let i = 0; i < pp.count; i++) { const h = Math.sin(pp.getX(i) * 31 + pp.getY(i) * 47 + pp.getZ(i) * 23) * 0.14 + 0.95; pp.setXYZ(i, pp.getX(i) * h, pp.getY(i) * h * 0.65, pp.getZ(i) * h); } piedra.computeVertexNormals();
   const suelto = (geo, m, n, ini, fin, e0, e1, tinte) => {
     const k = []; let u = 0;
-    for (let t = 0; t < n * 4 && u < n; t++) { const i = (r() * c.N) | 0, lado = r() > 0.5 ? 1 : -1, lat = lado * (c.hw + ini + r() ** 1.7 * fin), s = c.rumbo[i], x = c.p[i].x + Math.cos(s) * lat, z = c.p[i].z - Math.sin(s) * lat; if (c.enCasas(i) || c.enMalla(c.dist, x, z) < c.hw + ini - 1.2) continue;
+    for (let t = 0; t < n * 4 && u < n; t++) { const i = (r() * c.N) | 0, lado = r() > 0.5 ? 1 : -1, lat = lado * (c.hw + ini + r() ** 1.7 * fin), s = c.rumbo[i], x = c.p[i].x + Math.cos(s) * lat, z = c.p[i].z - Math.sin(s) * lat; if (c.enCasas(i) || c.hitos.some((h) => h.nombre && Math.hypot(x - h.x, z - h.z) < h.r + 1) || c.enMalla(c.dist, x, z) < c.hw + ini - 1.2) continue;
       const w = c.cerca(x, z, i); o.position.set(x, c.suelo(x, z, w), z); if (c.def.agua !== undefined && o.position.y < c.def.agua) continue; o.rotation.set(0, r() * 6.3, 0); o.scale.setScalar(e0 + r() * (e1 - e0)); o.updateMatrix(); u++; k.push({ m: o.matrix.clone(), c: tinte(q).clone() }); }
     repartir(g, geo, m, k, { zona: 90 });
   };
@@ -139,18 +140,26 @@ function pueblo(g, c) {
   };
   // Por grupos de casas vecinas, para no dibujar el pueblo entero a la vez
   const barrio = new Map(); for (const k of c.casas) { const z = Math.floor(k.x / 130) + ',' + Math.floor(k.z / 130); if (!barrio.has(z)) barrio.set(z, []); barrio.get(z).push(k); }
-  for (const l of barrio.values()) { V = new T.Group(); l.forEach(casa); fundir(V); g.add(V); } V = new T.Group();
-  if (!c.def.iglesia) return;
-  // Iglesia, detrás de la primera fila
-  const [ix, iz] = c.def.iglesia, M = new T.Matrix4().makeRotationY(0.15).setPosition(ix, c.enMalla(c.alto, ix, iz), iz), pon = (geo, m, y) => V.add(new T.Mesh(geo.translate(0, y, 0).applyMatrix4(M), m)), oscuro = mat('#1d1b1a');
-  pon(new T.BoxGeometry(5, 20, 5), cal, 6); pon(new T.BoxGeometry(5.5, 0.4, 5.5), barro, 11.5); pon(new T.BoxGeometry(4.4, 4.4, 4.4), cal, 13.9); pon(new T.BoxGeometry(1.5, 2.8, 4.46), oscuro, 13.8); pon(new T.BoxGeometry(4.46, 2.8, 1.5), oscuro, 13.8); pon(new T.BoxGeometry(5, 0.35, 5), barro, 16.2); pon(new T.ConeGeometry(3.3, 4, 4).rotateY(Math.PI / 4), teja, 18.3); pon(new T.CylinderGeometry(0.05, 0.05, 1.6), hierro, 21);
-  fundir(V); g.add(V);
+  for (const l of barrio.values()) { V = new T.Group(); l.forEach(casa); fundir(V); g.add(V); }
+  if (!c.def.pueblo) return; const [ix, iz] = c.def.pueblo;
 
   // Casas blancas trepando por la ladera
   const rnd = azar(77), o = new T.Object3D(), puestos = [];
-  for (let t = 0; t < 3000 && puestos.length < 170; t++) { const k = c.casas[(rnd() * c.casas.length) | 0], b = rnd() * 6.283, R = 22 + rnd() * 95, x = k.x + Math.cos(b) * R, z = k.z + Math.sin(b) * R, a = Math.atan2(z - iz, x - ix); if (c.enMalla(c.dist, x, z) < 25 || Math.hypot(x - ix, z - iz) < 11 || c.casas.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < 90) || puestos.some((p) => (p[0] - x) ** 2 + (p[2] - z) ** 2 < 60)) continue; puestos.push([x, c.enMalla(c.alto, x, z), z, a]); }
+  for (let t = 0; t < 3000 && puestos.length < 170; t++) { const k = c.casas[(rnd() * c.casas.length) | 0], b = rnd() * 6.283, R = 22 + rnd() * 95, x = k.x + Math.cos(b) * R, z = k.z + Math.sin(b) * R, a = Math.atan2(z - iz, x - ix); if (c.enMalla(c.dist, x, z) < 25 || c.hitos.some((h) => Math.hypot(x - h.x, z - h.z) < h.r + 12) || c.casas.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < 90) || puestos.some((p) => (p[0] - x) ** 2 + (p[2] - z) ** 2 < 60)) continue; puestos.push([x, c.enMalla(c.alto, x, z), z, a]); }
   const techo = new T.CylinderGeometry(0.01, 5.1, 1.9, 4, 1).rotateY(Math.PI / 4); [[new T.BoxGeometry(7, 9, 7), [cal, cal, cal, cal, alta, alta], 1.5], [techo, teja, 6.9]].forEach(([geo, m, y]) => { repartir(g, geo, m, puestos.map((p, j) => { o.position.set(p[0], p[1] + y, p[2]); o.rotation.y = -p[3] - Math.PI / 2 + (Math.sin(j * 7) * 0.4); o.scale.set(0.85 + (j % 5) * 0.09, 1, 1); o.updateMatrix(); return { m: o.matrix.clone() }; }), { recibe: false, zona: 600 }); });
 }
+
+// Sombra de contacto de las fachadas sobre la acera
+function junto0(m, hw) { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+float ff=abs(vMapUv.x)*2.-${(hw + 3).toFixed(2)};diffuseColor.rgb*=1.-.5*exp(-abs(ff)*1.7);`); }; return m; }
+
+// Ajustes de imagen que valen para todo y casi no cuestan: contraste y color de película, y bruma que se enciende hacia el sol.
+const CH = T.ShaderChunk, V3 = (v) => `vec3(${v.toArray().map((n) => n.toFixed(4))})`;
+CH.tonemapping_pars_fragment = CH.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
+color=ACESFilmicToneMapping(color);float l=dot(color,vec3(.2126,.7152,.0722));color=mix(vec3(l),color,1.14);color=mix(color,color*color*(3.-2.*color),.24);
+return clamp(color*mix(vec3(.95,1.,1.06),vec3(1.035,1.005,.95),smoothstep(.05,.6,l)),0.,1.); }`);
+CH.fog_pars_vertex = CH.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth;varying vec3 vFogP;'); CH.fog_vertex = CH.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;vFogP=mvPosition.xyz;');
+CH.fog_pars_fragment = CH.fog_pars_fragment.replace('varying float vFogDepth;', 'varying float vFogDepth;varying vec3 vFogP;'); CH.fog_fragment = CH.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `float alSol=max(dot(normalize(vFogP),(viewMatrix*vec4(${V3(SOL)},0.)).xyz),0.);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*(1.+vec3(.3,.2,.06)*pow(alSol,5.)),fogFactor);`);
 
 export function crearMundo(c, tactil) {
   const d = c.def, g = new T.Group(), hw = c.hw; g.cielo = crearCielo(d); g.add(g.cielo);
@@ -179,7 +188,7 @@ diffuseColor.rgb*=.66+a1*.36+a2*.22+a3*.12;diffuseColor.rgb*=1.-rod*${tierra ? '
   recibe(perfil(c, [[-hw - 6, -1.15], [-hw - 1.6, -0.06], [-hw, 0.012]], null, 3), arcen); recibe(perfil(c, [[hw, 0.012], [hw + 1.6, -0.06], [hw + 6, -1.15]], null, 3), arcen);
 
   // Aceras, quitamiedos (o cerca de madera en tierra) y sus postes
-  const acera = mat('#fff', { map: losas() }), bordillo = mat('#cfcbc0', { normalMap: relieve, normalScale: new T.Vector2(0.2, 0.2) }), chapa = mat('#aab0b3', { metalness: 0.85, roughness: 0.42, side: T.DoubleSide, normalMap: relieve, normalScale: new T.Vector2(0.15, 0.15) }), palo = mat('#8a6a4c', { map: corteza(), roughness: 1, side: T.DoubleSide });
+  const acera = junto0(mat('#fff', { map: losas() }), hw), bordillo = mat('#cfcbc0', { normalMap: relieve, normalScale: new T.Vector2(0.2, 0.2) }), chapa = mat('#aab0b3', { metalness: 0.85, roughness: 0.42, side: T.DoubleSide, normalMap: relieve, normalScale: new T.Vector2(0.15, 0.15) }), palo = mat('#8a6a4c', { map: corteza(), roughness: 1, side: T.DoubleSide });
   if (c.casas.length) { recibe(perfil(c, [[hw + 0.45, 0.15], [hw + 12.6, 0.15], [hw + 12.7, -4]], c.enCasas, 2), acera); recibe(perfil(c, [[hw - 0.02, -0.02], [hw + 0.3, 0.15], [hw + 0.45, 0.155]], c.enCasas, 2), bordillo); recibe(perfil(c, [[-hw - 12.7, -4], [-hw - 12.6, 0.15], [-hw - 0.45, 0.15]], c.enCasas, 2), acera); recibe(perfil(c, [[-hw - 0.45, 0.155], [-hw - 0.3, 0.15], [-hw + 0.02, -0.02]], c.enCasas, 2), bordillo); }
   const postes = [];
   for (const l of [0, 1]) {
@@ -193,14 +202,14 @@ diffuseColor.rgb*=.66+a1*.36+a2*.22+a3*.12;diffuseColor.rgb*=1.-rod*${tierra ? '
   if (d.agua !== undefined) { const n = ondas.clone(); n.repeat.set(150, 150); n.needsUpdate = true; const w = recibe(new T.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), mat('#21443f', { roughness: 0.06, metalness: 0.1, normalMap: n, normalScale: new T.Vector2(0.35, 0.35), envMapIntensity: 1.4 })); w.position.y = d.agua; g.agua = n; }
   if (c.casas.length) pueblo(g, c);
   g.ventas = c.locales.map((l) => crearVenta(c, l, tactil)); g.add(...g.ventas);
-  plantar(g, c, d.arbol, tactil);
+  g.hitos = crearHitos(c, tactil); g.add(g.hitos); plantar(g, c, d.arbol, tactil);
 
   // Vallas publicitarias, paneles de curva, cartel del pueblo y salida
   const fijo = new T.Group(), acero = mat('#5c6264', { metalness: 0.7, roughness: 0.45 });
   const junto = (piezas, metros, lat, gira = 0) => { const i = ((Math.round(metros / c.paso) % c.N) + c.N) % c.N, r = c.rumbo[i], M = new T.Matrix4().makeRotationY(r + Math.PI + gira).setPosition(c.p[i].x + Math.cos(r) * lat, c.p[i].y, c.p[i].z - Math.sin(r) * lat); for (const [geo, m, x, y, z] of piezas) fijo.add(new T.Mesh(geo.translate(x, y, z).applyMatrix4(M), m)); };
   const rotulo = (w, h, txt, fondo, tinta, borde) => mat('#fff', { roughness: 0.5, map: lienzo(w, h, (x) => { x.fillStyle = fondo; x.fillRect(0, 0, w, h); if (borde) { x.strokeStyle = borde; x.lineWidth = h * 0.07; x.strokeRect(h * 0.08, h * 0.08, w - h * 0.16, h * 0.84); } x.fillStyle = tinta; x.textAlign = 'center'; x.textBaseline = 'middle'; let t = h * 0.74; do { x.font = `800 ${t}px Saira,sans-serif`; t -= 6; } while (x.measureText(txt).width > w * 0.86); x.fillText(txt, w / 2, h / 2 + h * 0.03); }) });
   const marcas = PATROCINADORES.map((s) => rotulo(1024, 256, s.texto, s.fondo, s.tinta));
-  for (let k = 0, puestas = 0; k < 24 && puestas < 10; k++) { const metros = 50 + (k * (c.largo - 80)) / 24, i = Math.round(metros / c.paso) % c.N, lado = k % 2 ? 1 : -1; if (c.enCasas(i)) continue; const m = marcas[puestas++ % marcas.length];
+  for (let k = 0, puestas = 0; k < 24 && puestas < 10; k++) { const metros = 50 + (k * (c.largo - 80)) / 24, i = Math.round(metros / c.paso) % c.N, lado = k % 2 ? 1 : -1; if (c.enCasas(i) || c.hitos.some((h) => h.nombre && Math.hypot(c.p[i].x - h.x, c.p[i].z - h.z) < 42)) continue; const m = marcas[puestas++ % marcas.length];
     junto([[new T.BoxGeometry(7.2, 1.95, 0.08), acero, 0, 2.05, -0.06], [new T.PlaneGeometry(7, 1.75), m, 0, 2.05, 0], ...[-2.6, 2.6].flatMap((x) => [[new T.BoxGeometry(0.14, 3.6, 0.14), acero, x, 0.4, -0.18]])], metros, lado * (hw + 5.4), lado * 0.35); }
   const flecha = mat('#fff', { map: lienzo(128, 128, (x) => { x.fillStyle = '#14294a'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#f4f4f0'; x.beginPath(); for (const p of [[28, 14], [64, 14], [102, 64], [64, 114], [28, 114], [64, 64]]) x.lineTo(...p); x.fill(); }), roughness: 0.45 });
   for (let i = 0, ult = -99; i < c.N; i++) for (const l of [0, 1]) if (c.valla[l][i] && Math.abs(c.curvatura[i]) > 1 / 62 && i - ult > 8) { ult = i; const s = l ? 1 : -1, p = new T.PlaneGeometry(0.85, 0.85); if (s > 0) { /* curva a la derecha */ } else for (let k = 0; k < 4; k++) p.attributes.uv.setX(k, 1 - p.attributes.uv.getX(k)); junto([[new T.BoxGeometry(0.06, 1.8, 0.06), acero, 0, 0.8, -0.05], [p, flecha, 0, 1.45, 0]], i * c.paso, s * (hw + 2.1), s * 0.3); }
@@ -215,7 +224,7 @@ diffuseColor.rgb*=.66+a1*.36+a2*.22+a3*.12;diffuseColor.rgb*=1.-rod*${tierra ? '
   for (const o of g.children) if (o.isInstancedMesh && o.frustumCulled) { o.computeBoundingSphere(); trozos.push([o, o.boundingSphere, o.geometry.attributes.position.count < 20 ? 110 : 1e9]); }
   // Lo que la niebla ya tapa no se dibuja; las matas de hierba, solo cerca.
   g.alcance = (k) => { vista = (d.lluvia ? 480 : 900) * k; };
-  g.paso = (dt, camara) => { t += dt; for (const [o, e, max] of trozos) o.visible = e.center.distanceTo(camara.position) - e.radius < Math.min(max, vista); reloj.value = t; g.ventas.forEach((v) => v.paso(t, camara, dt)); g.cielo.position.copy(camara.position); g.cielo.material.uniforms.t.value = t; if (g.agua) g.agua.offset.set(t * 0.03, t * 0.05); g.lluvia?.forEach((l, i) => l.position.set(camara.position.x, camara.position.y - 6 - ((t * 19 + i * 18) % 36) + 18, camara.position.z)); };
+  g.paso = (dt, camara) => { t += dt; for (const [o, e, max] of trozos) o.visible = e.center.distanceTo(camara.position) - e.radius < Math.min(max, vista); reloj.value = t; g.ventas.forEach((v) => v.paso(t, camara, dt)); g.hitos.paso?.(t); g.cielo.position.copy(camara.position); g.cielo.material.uniforms.t.value = t; if (g.agua) g.agua.offset.set(t * 0.03, t * 0.05); g.lluvia?.forEach((l, i) => l.position.set(camara.position.x, camara.position.y - 6 - ((t * 19 + i * 18) % 36) + 18, camara.position.z)); };
   return g;
 }
 

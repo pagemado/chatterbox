@@ -54,7 +54,7 @@ export function crearCircuito(def) {
   const alto = new Float32Array((MALLA + 1) ** 2), dist = new Float32Array((MALLA + 1) ** 2);
   const colina = (x, z) => def.relieve * (0.5 * Math.sin(x * 0.021 + 1) * Math.cos(z * 0.018) + 0.3 * Math.sin(x * 0.043 - z * 0.037) + 0.15 * Math.cos(z * 0.09 + x * 0.05));
   const ruido = (x, z) => { const i = Math.floor(x), j = Math.floor(z), h = (a, b) => { const q = Math.sin(a * 127.1 + b * 311.7 + n) * 43758.5453; return q - Math.floor(q); }, u = suave(0, 1, x - i), v = suave(0, 1, z - j); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
-  const sierra = (x, z, d) => { let s = 0, a = 0.55, f = 0.009; for (let o = 0; o < 5; o++) { s += a * (1 - Math.abs(2 * ruido(x * f + o * 9, z * f) - 1)); a *= 0.48; f *= 2.1; } return def.sierra * s * s * suave(70, 290, d + 30 * Math.sin(Math.atan2(z, x) * 3 + n) * suave(60, 140, d)); };
+  const sierra = (x, z, d) => { let s = 0, a = 0.55, f = 0.009; for (let o = 0; o < 5; o++) { s += a * (1.06 - Math.sqrt((2 * ruido(x * f + o * 9, z * f) - 1) ** 2 + 0.014)); a *= 0.42; f *= 2.1; } return def.sierra * 1.12 * s ** 1.8 * suave(70, 290, d + 30 * Math.sin(Math.atan2(z, x) * 3 + n) * suave(60, 140, d)); };
   for (let j = 0; j <= MALLA; j++) for (let i = 0; i <= MALLA; i++) {
     const x = (i / MALLA - 0.5) * LADO, z = (j / MALLA - 0.5) * LADO, k = j * (MALLA + 1) + i;
     let sw = 0, sy = 0, m = 1e9;
@@ -83,6 +83,17 @@ export function crearCircuito(def) {
     if (d < 42) { if (objetos.length < def.arboles) objetos.push(o); } else if (lejanos.length < def.arboles * 2) lejanos.push(o);
   }
 
+  // Hitos del pueblo: se les hace sitio quitando las casas y los árboles que estorban, y chocan como un bulto redondo.
+  const hitos = (def.hitos ?? []).map((h) => {
+    let { x, z } = h, d = 1e9, k = 0; if (h.cima) for (let a = -30; a <= 30; a += 3) for (let b = -30; b <= 30; b += 3) if (enMalla(alto, h.x + a, h.z + b) > enMalla(alto, x, z)) { x = h.x + a; z = h.z + b; }
+    p.forEach((o, i) => { const q = Math.hypot(o.x - x, o.z - z); if (q < d) { d = q; k = i; } });
+    const g = Math.atan2(p[k].x - x, p[k].z - z), yp = p[k].y, y = h.cima ? enMalla(alto, x, z) : enCasas(k) ? yp + 0.15 : Math.max(enMalla(alto, x, z), enMalla(alto, x + Math.sin(g) * h.r, z + Math.cos(g) * h.r)) + 0.1;
+    return { ...h, x, z, y, yp, d, g, k };
+  });
+  const firmes = hitos.filter((h) => h.r && !h.cima), libre = (o, m) => !firmes.some((h) => Math.hypot(h.x - o.x, h.z - o.z) < h.r + m || (h.nombre && Math.hypot(h.x + Math.sin(h.g) * h.r - o.x, h.z + Math.cos(h.g) * h.r - o.z) < h.r + m - 1));
+  for (const [l, m] of [[casas, 5], [objetos, 3], [lejanos, 3]]) l.splice(0, l.length, ...l.filter((o) => libre(o, m)));
+  for (const h of firmes) if (h.tipo !== 'ovejas') objetos.push({ x: h.x, y: h.y, z: h.z, e: (h.r - 1) / 0.35, g: 0, hito: true });
+
   // Punto más cercano de la pista buscando solo alrededor del índice conocido.
   const cerca = (x, z, idx) => {
     let mejor = idx, m = 1e9;
@@ -100,7 +111,7 @@ export function crearCircuito(def) {
     if (f < 0) return c.yPista;
     return Math.max(c.yPista + (f < 1.6 ? -0.045 * f : -0.072 - (f - 1.6) * 0.25), enMalla(alto, x, z));
   };
-  return { def, p, N, paso, largo, rumbo, curvatura, hw, alto, dist, MALLA, LADO, objetos, lejanos, casas, tapado, locales, localEn, relativo, valla, enCasas, muros, enMalla, cerca, suelo };
+  return { def, p, N, paso, largo, rumbo, curvatura, hw, alto, dist, MALLA, LADO, objetos, lejanos, casas, hitos, tapado, locales, localEn, relativo, valla, enCasas, muros, enMalla, cerca, suelo };
 }
 
 // Muebles de cada local: [metros desde la entrada, metros desde la calzada, radio, ¿sale volando?]

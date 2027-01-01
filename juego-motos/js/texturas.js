@@ -91,13 +91,16 @@ export function fachada(alta) {
       hueco(214, 84, 96, 236, '#5f3b22'); g.strokeStyle = '#2f1c10'; g.lineWidth = 3; for (let i = 0; i < 4; i++) for (const k of [0, 1]) g.strokeRect(223 + k * 42, 96 + i * 56, 34, 46); g.fillStyle = '#c29b4b'; g.beginPath(); g.arc(270, 210, 5, 0, 7); g.fill();
       ventana(54, 110, 96, 124); reja(46, 102, 112, 138); ventana(372, 110, 96, 124); reja(364, 102, 112, 138);
       const z = g.createLinearGradient(0, 262, 0, 320); z.addColorStop(0, 'rgba(160,128,84,.9)'); z.addColorStop(1, 'rgba(112,90,62,.95)'); g.fillStyle = z; g.fillRect(0, 264, 204, 56); g.fillRect(320, 264, 192, 56);
+      const b = g.createLinearGradient(0, 250, 0, 320); b.addColorStop(0, 'rgba(50,42,30,0)'); b.addColorStop(1, 'rgba(50,42,30,.5)'); g.fillStyle = b; g.fillRect(0, 250, w, 70);
     }
+    // Sombra suave bajo el alero o el balcón
+    const s = g.createLinearGradient(0, 0, 0, 84); s.addColorStop(0, 'rgba(52,54,66,.55)'); s.addColorStop(0.35, 'rgba(60,62,74,.22)'); s.addColorStop(1, 'rgba(60,62,74,0)'); g.fillStyle = s; g.fillRect(0, 0, w, 84);
   });
 }
 function cal(g, w, h, r) {
-  g.fillStyle = '#e9e5db'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 260; i++) { const x = r() * w, y = r() * h, s = 10 + r() * 50, q = g.createRadialGradient(x, y, 0, x, y, s), c = r() > 0.5 ? '255,253,246' : '176,166,148'; q.addColorStop(0, `rgba(${c},.13)`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x - s, y - s, s * 2, s * 2); }
-  for (let i = 0; i < 22; i++) { g.fillStyle = `rgba(120,112,98,${r() * 0.1})`; g.fillRect(r() * w, 0, 2 + r() * 7, h * (0.2 + r() * 0.5)); }
+  g.fillStyle = '#f6f3eb'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 260; i++) { const x = r() * w, y = r() * h, s = 10 + r() * 50, q = g.createRadialGradient(x, y, 0, x, y, s), c = r() > 0.5 ? '255,253,246' : '196,188,172'; q.addColorStop(0, `rgba(${c},.11)`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x - s, y - s, s * 2, s * 2); }
+  for (let i = 0; i < 22; i++) { g.fillStyle = `rgba(120,112,98,${r() * 0.05})`; g.fillRect(r() * w, 0, 2 + r() * 7, h * (0.2 + r() * 0.5)); }
 }
 export const encalado = () => lienzo(256, 256, (g, w, h) => cal(g, w, h, azar(14)), { repite: true });
 export const tejas = () => lienzo(512, 512, (g) => { const r = azar(15); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const a = x * 64, b = y * 64, l = 33 + r() * 17, h = 13 + r() * 13, q = g.createLinearGradient(a, 0, a + 64, 0); for (let k = 0; k <= 8; k++) q.addColorStop(k / 8, `hsl(${h},${34 + r() * 5}%,${l * (0.3 + 0.95 * Math.sin((k / 8) * Math.PI) ** 0.8)}%)`); g.fillStyle = q; g.fillRect(a, b, 64, 64); const s = g.createLinearGradient(0, b, 0, b + 64); s.addColorStop(0, 'rgba(18,8,4,.75)'); s.addColorStop(0.14, 'rgba(18,8,4,.1)'); s.addColorStop(1, 'rgba(255,230,200,.12)'); g.fillStyle = s; g.fillRect(a, b, 64, 64); for (let k = 0; k < 16; k++) { g.fillStyle = r() > 0.7 ? 'rgba(196,190,150,.28)' : 'rgba(40,28,20,.2)'; g.fillRect(a + 8 + r() * 46, b + r() * 60, 2 + r() * 5, 2 + r() * 4); } } }, { repite: true });

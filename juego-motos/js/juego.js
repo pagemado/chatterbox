@@ -15,9 +15,9 @@ const reloj = (t) => { const ms = Math.round(t * 1000); return `${Math.floor(ms 
 const signo = (d) => (d < 0 ? '−' : '+') + Math.abs(d).toFixed(3);
 
 const render = new T.WebGLRenderer({ canvas: $('lienzo'), antialias: true, powerPreference: 'high-performance' });
-render.shadowMap.enabled = true; render.shadowMap.type = T.PCFShadowMap; render.toneMapping = T.ACESFilmicToneMapping; render.toneMappingExposure = 0.95;
+render.shadowMap.enabled = true; render.shadowMap.type = T.PCFShadowMap; render.toneMapping = T.CustomToneMapping; render.toneMappingExposure = 0.95;
 const escena = new T.Scene(), camara = new T.PerspectiveCamera(60, 1, 0.1, 1500);
-const cielo = new T.HemisphereLight('#fff', '#888', 0.95), sol = new T.DirectionalLight('#fff', 3);
+const cielo = new T.HemisphereLight('#fff', '#888', 1.15), sol = new T.DirectionalLight('#fff', 3);
 sol.castShadow = true; sol.shadow.mapSize.setScalar(tactil ? 1024 : 2048); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.04;
 { const a = tactil ? 30 : 46; Object.assign(sol.shadow.camera, { left: -a, right: a, top: a, bottom: -a, far: 220 }); }
 escena.add(cielo, sol, sol.target);
@@ -30,7 +30,7 @@ let c, moto, mundo, fase = 'menu', previa = 'carrera', t = 0, cuenta = 0, traza 
 const mirada = new T.Vector3(), pmrem = new T.PMREMGenerator(render), panel = crearPanel($('panel'));
 let ambiente;
 
-const tirar = (g) => g?.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material ?? []].flat()) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } });
+const tirar = (g) => g?.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material ?? []].flat()) { for (const v of [...Object.values(m), m.userData.mapa]) if (v?.isTexture) v.dispose(); m.dispose(); } });
 function montar(tipo, fantasma) { const g = crearModelo(tipo, fantasma); g.tipo = tipo; escena.add(g); return g; }
 function ponerMoto(m) {
   mod = m; guardar('moto', m.id); ajustarPanel(m); if (modelo) { escena.remove(modelo); tirar(modelo); } modelo = montar(m.id, false);
