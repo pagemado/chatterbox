@@ -20,6 +20,10 @@ Para publicar los cambios:
 
     npx wrangler deploy
 
+Si la subida de ficheros falla con un 401 (pasa detrás de un proxy que pone la clave), empaquétalo todo en un solo Worker:
+
+    node empaquetar.mjs && npx wrangler deploy --config dist/wrangler.json
+
 Para borrar un tiempo, desde la consola de D1:
 
     DELETE FROM vueltas WHERE circuito = 'ubrique2' AND nombre = 'Fulano';
