@@ -1,9 +1,9 @@
 {
-  // Despliegue en Cloudflare Workers. La base de datos se crea sola en el primer despliegue.
+  // Despliegue en Cloudflare Workers.
   "name": "rasante",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "d1_databases": [{ "binding": "DB", "database_name": "rasante" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "rasante", "database_id": "aaf31654-ba8c-48ba-813d-0f94c0e72c46" }]
 }
