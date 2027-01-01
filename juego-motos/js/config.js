@@ -12,7 +12,7 @@ export const MOTOS = [
   { id: 'scooter', nombre: 'Lince', clase: 'Scooter', punta: 41, tira: 14.5, agarre: 1, tierra: 1, tope: 180, lema: 'Fácil y noble. Para aprenderse el circuito.' },
   { id: 'trail', nombre: 'Cabra', clase: 'Trail', punta: 48, tira: 17, agarre: 1.03, tierra: 1.2, tope: 200, lema: 'La reina de la tierra.' },
   { id: 'naked', nombre: 'Tábano', clase: 'Naked', punta: 54, tira: 20, agarre: 1.1, tierra: 0.98, tope: 220, lema: 'Nervio puro al salir de las curvas.' },
-  { id: 'deportiva', nombre: 'Halcón', clase: 'Deportiva', punta: 62, tira: 22.5, agarre: 1.17, tierra: 0.9, tope: 260, lema: 'La más rápida en asfalto.' },
+  { id: 'deportiva', nombre: 'Mil R', clase: 'Deportiva', punta: 62, tira: 22.5, agarre: 1.17, tierra: 0.9, tope: 260, lema: 'La más rápida en asfalto.' },
 ];
 
 // trazo: vértices del recorrido [x, z, altura, radio de la curva], en metros. salida: dónde está la meta (0 a 1).

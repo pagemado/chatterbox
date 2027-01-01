@@ -75,7 +75,7 @@ function copa(laminas, centro) {
 }
 function materialHojas(mapa, color = '#fff') {
   const m = new T.MeshStandardMaterial({ map: mapa, color, alphaTest: 0.4, side: T.DoubleSide, roughness: 0.85, vertexColors: true, envMapIntensity: 0.6 });
-  m.onBeforeCompile = (s) => { s.uniforms.uT = reloj; s.uniforms.uV = { value: 1 }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT,uV;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${VIENTO}`); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing\s*\?\s*1\.0\s*:\s*-\s*1\.0/, '1.0')); };
+  m.color.multiplyScalar(1.3); m.onBeforeCompile = (s) => { s.uniforms.uT = reloj; s.uniforms.uV = { value: 1 }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT,uV;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${VIENTO}`); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing\s*\?\s*1\.0\s*:\s*-\s*1\.0/, '1.0')); };
   return m;
 }
 const ARBOLES = {

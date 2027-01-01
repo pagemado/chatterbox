@@ -61,7 +61,7 @@ export function pista(tipo) {
       return;
     }
     g.fillStyle = 'rgba(30,30,32,.22)'; g.fillRect(560, 120, 190, 330); g.strokeStyle = 'rgba(15,15,17,.5)'; g.lineWidth = 3; g.strokeRect(560, 120, 190, 330);
-    g.lineWidth = 2; for (let i = 0; i < 7; i++) { let x = r() * K, y = r() * K; g.strokeStyle = 'rgba(18,18,20,.6)'; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 14; k++) g.lineTo(x += (r() - 0.5) * 38, y += r() * 24); g.stroke(); }
+    g.lineWidth = 1.3; for (let i = 0; i < 7; i++) { let x = r() * K, y = r() * K; g.strokeStyle = 'rgba(18,18,20,.42)'; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 14; k++) g.lineTo(x += (r() - 0.5) * 38, y += r() * 24); g.stroke(); }
     const raya = (x, y, w, h) => { for (let i = 0; i < w * h * 0.16; i++) { g.fillStyle = `rgba(236,233,222,${0.5 + r() * 0.45})`; g.fillRect(x + r() * (w - 3), y + r() * (h - 4), 4, 5); } };
     for (let i = 0; i < 26; i++) { const x = r() * K, y = r() * K, s = 14 + r() * 46, q = g.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, `rgba(14,14,16,${0.1 + r() * 0.2})`); q.addColorStop(1, 'rgba(14,14,16,0)'); g.fillStyle = q; g.fillRect(x - s, y - s, s * 2, s * 2); }
     g.fillStyle = 'rgba(46,47,50,.85)'; g.beginPath(); g.arc(300, 640, 40, 0, 7); g.fill(); g.strokeStyle = 'rgba(120,120,122,.5)'; g.lineWidth = 3; for (const q of [38, 28, 18]) { g.beginPath(); g.arc(300, 640, q, 0, 7); g.stroke(); }

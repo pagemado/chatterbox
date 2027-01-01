@@ -7,7 +7,7 @@ import { libreria, prenda, mono, franja, letras } from './pintura.js';
 const FICHA = {
   trail: { color: '#e3a70f', segundo: '#23272a', llanta: '#c08a1c', R: [0.325, 0.345], ancho: [0.14, 0.105], radios: 16, eje: [-0.72, 0.76], pipa: [0.4, 1.06], chaqueta: '#3c4038', banda: '#e3a70f', pantalon: '#33363a', casco: '#e9e7df', cadera: [0.97, -0.24], hombro: [1.47, -0.1], mano: [0.35, 1.2, 0.34], rodilla: [0.22, 0.86, 0.2], pie: [0.19, 0.42, -0.03] },
   naked: { color: '#d8481c', segundo: '#1d2022', llanta: '#202325', R: [0.315, 0.305], ancho: [0.18, 0.12], radios: 5, eje: [-0.69, 0.71], pipa: [0.37, 0.95], chaqueta: '#22262a', banda: '#d8481c', pantalon: '#39495e', casco: '#26292c', cadera: [0.87, -0.3], hombro: [1.31, 0.02], mano: [0.33, 1.04, 0.36], rodilla: [0.2, 0.78, 0.1], pie: [0.17, 0.4, -0.2] },
-  deportiva: { color: '#b3121d', segundo: '#e6e7e8', llanta: '#191b1d', R: [0.318, 0.305], ancho: [0.19, 0.12], radios: 5, eje: [-0.69, 0.7], pipa: [0.38, 0.9], chaqueta: '#b3121d', banda: '#eceded', pantalon: '#17191b', casco: '#eceded', cadera: [0.9, -0.36], hombro: [1.19, 0.06], mano: [0.25, 0.88, 0.38], rodilla: [0.21, 0.74, 0.03], pie: [0.16, 0.44, -0.33] },
+  deportiva: { color: '#eef0f2', segundo: '#15181b', llanta: '#191b1d', R: [0.318, 0.305], ancho: [0.19, 0.12], radios: 5, eje: [-0.69, 0.7], pipa: [0.38, 0.9], chaqueta: '#e9ecef', banda: '#1d5fc0', claro: '#d01f2d', pantalon: '#17191b', casco: '#f2f4f5', cadera: [0.9, -0.36], hombro: [1.19, 0.06], mano: [0.25, 0.88, 0.38], rodilla: [0.21, 0.74, 0.03], pie: [0.16, 0.44, -0.33] },
 };
 
 const sombra = (g, Y, a, b) => { const q = g.createLinearGradient(0, Y(1.1), 0, Y(0.2)); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(0, 0, 1024, 1144); };
@@ -21,10 +21,13 @@ const DIBUJO = {
     letras(g, 'TÁBANO', X(0.24), Y(0.905), 40, '#f1ede4'); franja(g, X, Y, [[-0.3, 0.76], [-0.9, 0.94], [-0.9, 0.9], [-0.3, 0.7]], '#15181a');
   },
   deportiva(g, X, Y) {
-    sombra(g, Y, '#d4101c', '#a80b16'); franja(g, X, Y, [[1, 0.1], [1, 0.3], [0.5, 0.5], [0.2, 0.61], [-0.1, 0.5], [-0.45, 0.34], [-0.45, 0.1]], '#121416');
-    franja(g, X, Y, [[0.64, 0.69], [0.3, 0.71], [-0.05, 0.7], [0.1, 0.66], [0.34, 0.655], [0.62, 0.64]], '#f2f2f0'); franja(g, X, Y, [[0.84, 0.89], [0.3, 0.86], [0.15, 0.82], [0.4, 0.84], [0.84, 0.865]], '#f2f2f0');
-    franja(g, X, Y, [[0.46, 0.24], [0.2, 0.3], [-0.4, 0.27], [-0.4, 0.24], [0.2, 0.25], [0.46, 0.2]], '#d4101c'); letras(g, 'HALCÓN', X(0.14), Y(0.43), 58, '#f2f2f0');
-    franja(g, X, Y, [[-0.3, 0.84], [-0.98, 1.08], [-0.98, 1.05], [-0.3, 0.79]], '#f2f2f0'); letras(g, '7', X(-0.56), Y(0.865), 42, '#f2f2f0');
+    const AZ = '#2b8fe0', OS = '#173a86', RO = '#d41f2c', NE = '#121417'; sombra(g, Y, '#f8f9fa', '#dfe3e6');
+    franja(g, X, Y, [[1, 0.1], [0.5, 0.1], [0.42, 0.37], [0.2, 0.42], [-0.12, 0.3], [-0.45, 0.28], [-0.45, 0.1]], NE);
+    // Tres bandas en diagonal del frontal a la quilla
+    for (const [k, c] of [[0, AZ], [0.065, OS], [0.13, RO]]) franja(g, X, Y, [[0.66 - k, 0.79], [0.61 - k, 0.79], [0.27 - k, 0.36], [0.32 - k, 0.36]], c);
+    for (const [k, c] of [[0, AZ], [0.022, OS], [0.044, RO]]) franja(g, X, Y, [[0.84, 0.9 - k * 0.5], [0.3, 0.965 - k], [0.3, 0.945 - k], [0.84, 0.888 - k * 0.5]], c);
+    letras(g, '1000', X(0.135), Y(0.5), 40, NE); letras(g, 'MIL R', X(0.16), Y(0.275), 34, '#f2f4f5');
+    franja(g, X, Y, [[0.06, 0.78], [-0.2, 0.7], [-0.2, 0.9], [0.0, 0.93]], NE); for (const [k, c] of [[0, AZ], [0.03, OS], [0.06, RO]]) franja(g, X, Y, [[-0.5 - k, 0.8], [-0.53 - k, 0.8], [-0.63 - k, 1.05], [-0.6 - k, 1.05]], c);
   },
 };
 
@@ -74,10 +77,15 @@ export function marchas(tipo, k) {
     placa([[0.8, 0.815], [0.72, 0.9], [0.58, 0.985], [0.38, 1.0], [0.26, 0.93], [0.2, 0.82], [0.32, 0.77], [0.52, 0.755], [0.66, 0.735], [0.79, 0.765]], 0.42, pinta, 0.035, morro);
     placa([[0.63, 0.745], [0.5, 0.765], [0.3, 0.775], [0.1, 0.74], [-0.03, 0.66], [0.08, 0.63], [0.2, 0.64], [0.32, 0.56], [0.44, 0.5], [0.54, 0.54], [0.61, 0.64]], 0.43, pinta, 0.028, (z) => 1 - 0.3 * paso(z, 0.42, 0.66));
     placa([[0.46, 0.5], [0.34, 0.545], [0.2, 0.61], [0.06, 0.58], [-0.03, 0.45], [-0.2, 0.36], [-0.36, 0.3], [-0.37, 0.2], [-0.24, 0.15], [0.14, 0.14], [0.3, 0.22], [0.42, 0.37]], 0.4, pinta, 0.028, vientre);
-    placa([[0.805, 0.77], [0.66, 0.735], [0.56, 0.7], [0.66, 0.69], [0.78, 0.735]], 0.2, negro, 0.01); pon(cuerpo, caja(0.085, 0.045, 0.02), negro, 0, 0.79, 0.806, -0.3);
-    faro([[0.6, 0.845], [0.765, 0.835], [0.79, 0.805], [0.64, 0.8]], 0.088, 0.03, 0.42); faro([[0.64, 0.84], [0.765, 0.828], [0.765, 0.82], [0.64, 0.826]], 0.104, 0.012, 0.42, luz);
-    // Alerones y tapa del depósito
-    ambos((q) => { const o = pon(cuerpo, caja(0.11, 0.008, 0.12), negro, q * 0.215, 0.74, 0.5); o.rotation.set(0.12, 0, -q * 0.22); pon(cuerpo, caja(0.008, 0.04, 0.12), negro, q * 0.268, 0.722, 0.5); }); placa([[0.34, 0.93], [0.22, 1.035], [0.04, 1.05], [0.02, 1.03], [0.2, 0.99], [0.3, 0.88]], 0.13, dos, 0.015); pantalla(0.6, 0.985, 0.3, 1.16, 0.13);
+    // Gran toma de aire central, ópticas finas y luz diurna en forma de U
+    placa([[0.812, 0.805], [0.78, 0.815], [0.68, 0.74], [0.56, 0.7], [0.66, 0.685], [0.79, 0.725]], 0.17, negro, 0.01); pon(cuerpo, caja(0.1, 0.062, 0.02), negro, 0, 0.775, 0.808, -0.22); for (const y of [0.76, 0.778, 0.796]) pon(cuerpo, caja(0.092, 0.004, 0.02), acero, 0, y, 0.814 - (y - 0.76) * 0.2);
+    faro([[0.58, 0.868], [0.745, 0.848], [0.8, 0.812], [0.77, 0.796], [0.62, 0.818]], 0.094, 0.034, 0.44); faro([[0.6, 0.866], [0.745, 0.847], [0.795, 0.814], [0.785, 0.808], [0.738, 0.838], [0.6, 0.857]], 0.112, 0.01, 0.44, luz); faro([[0.64, 0.822], [0.765, 0.8], [0.765, 0.795], [0.64, 0.815]], 0.112, 0.01, 0.44, luz);
+    // Alerones dobles, branquias y salida de aire del lateral
+    ambos((q) => {
+      for (const [y, z, w] of [[0.765, 0.52, 0.15], [0.7, 0.5, 0.13]]) { const o = pon(cuerpo, plastico([[z + 0.08, 0], [z - 0.06, 0.012], [z - 0.07, 0.006], [z + 0.07, -0.006]], w, true, 0.002), negro, q * (0.2 + w / 2), y, 0); o.rotation.z = -q * 0.12; } pon(cuerpo, plastico([[0.58, 0.7], [0.56, 0.755], [0.45, 0.765], [0.46, 0.695]], 0.008, true, 0.002), negro, q * 0.345, -0.01, 0);
+      for (let n = 0; n < 4; n++) { const o = pon(cuerpo, caja(0.016, 0.088 - n * 0.008, 0.017), negro, q * 0.213, 0.69 - n * 0.006, 0.27 - n * 0.045); o.rotation.x = 0.55; }
+      pon(cuerpo, plastico([[0.1, 0.655], [-0.03, 0.64], [-0.1, 0.55], [-0.02, 0.56], [0.06, 0.6]], 0.014, true, 0.004), negro, q * 0.196);
+    }); placa([[0.34, 0.93], [0.22, 1.035], [0.04, 1.05], [0.02, 1.03], [0.2, 0.99], [0.3, 0.88]], 0.13, dos, 0.015); pantalla(0.6, 0.985, 0.3, 1.16, 0.13);
   } else if (trail) {
     const pico = (z) => 1 - 0.62 * paso(z, 0.6, 1.0);
     placa([[0.99, 0.905], [0.84, 0.965], [0.66, 1.0], [0.46, 1.06], [0.42, 0.98], [0.56, 0.915], [0.76, 0.91]], 0.25, pinta, 0.02, pico); placa([[0.9, 0.9], [0.7, 0.915], [0.5, 0.89], [0.62, 0.86], [0.8, 0.88]], 0.18, negro, 0.01, pico);
@@ -111,7 +119,7 @@ export function marchas(tipo, k) {
   fundir(dir); const delantera = rueda(dir, Rd - yp, zd - zp, F.ancho[1], 0.14, { R: Rd, r: Rd - (trail ? 0.075 : 0.07), color: llanta, taco: trail, radios: F.radios });
 
   // Piloto: la postura sale de dónde están el asiento, el manillar y las estriberas
-  const p = new T.Group(); cuerpo.add(p); const traje = (c) => aire || prenda(mono(F.banda, sport ? '#16181a' : '#1b1e20', '#eceded'), c, F.cadera, F.hombro, { roughness: sport ? 0.38 : 0.7 }), tela = (c, r = 0.85) => m(c, { roughness: r, normalMap: relieve }), ch = traje(F.chaqueta), ba = m(F.banda, { roughness: 0.6 }), pa = sport ? m(F.pantalon, { roughness: 0.45 }) : tela(F.pantalon, 0.95), gu = m('#17191a', { roughness: 0.7 }), casco = (() => { const k = lacado(aire ? '#fff' : '#ffffff', 0.05); if (!aire) k.map = lienzo(512, 256, (g) => { g.fillStyle = F.casco; g.fillRect(0, 0, 512, 256); for (const c of [0, 256]) { g.fillStyle = F.banda; g.beginPath(); for (const q of [[20, 60], [150, 20], [236, 60], [160, 52], [60, 110]]) g.lineTo(c + q[0], q[1]); g.fill(); g.fillStyle = '#15181a'; g.beginPath(); for (const q of [[20, 150], [110, 118], [236, 150], [236, 256], [20, 256]]) g.lineTo(c + q[0], q[1]); g.fill(); } }); return k; })(), tinte = lacado(F.banda), visor = m('#0d1013', { roughness: 0.05, metalness: 0.8 });
+  const p = new T.Group(); cuerpo.add(p); const traje = (c) => aire || prenda(mono(F.banda, sport ? '#14171b' : '#1b1e20', F.claro ?? '#eceded'), c, F.cadera, F.hombro, { roughness: sport ? 0.38 : 0.7 }), tela = (c, r = 0.85) => m(c, { roughness: r, normalMap: relieve }), ch = traje(F.chaqueta), ba = m(F.banda, { roughness: 0.6 }), pa = sport ? m(F.pantalon, { roughness: 0.45 }) : tela(F.pantalon, 0.95), gu = m('#17191a', { roughness: 0.7 }), casco = (() => { const k = lacado(aire ? '#fff' : '#ffffff', 0.05); if (!aire) k.map = lienzo(512, 256, (g) => { g.fillStyle = F.casco; g.fillRect(0, 0, 512, 256); for (const c of [0, 256]) { g.fillStyle = F.banda; g.beginPath(); for (const q of [[20, 60], [150, 20], [236, 60], [160, 52], [60, 110]]) g.lineTo(c + q[0], q[1]); g.fill(); g.fillStyle = '#15181a'; g.beginPath(); for (const q of [[20, 150], [110, 118], [236, 150], [236, 256], [20, 256]]) g.lineTo(c + q[0], q[1]); g.fill(); } }); return k; })(), tinte = lacado(F.banda), visor = m('#0d1013', { roughness: 0.05, metalness: 0.8 });
   const G = (pts, mt, l = 20, n) => pon(p, tripa(pts, l, n), mt), [cy, cz] = F.cadera, [oy, oz] = F.hombro, mez = (t, dy = 0, dz = 0) => [0, cy + (oy - cy) * t + dy, cz + (oz - cz) * t + dz], arco = sport ? 0.07 : 0.03, giro = Math.atan2(oz - cz, oy - cy);
   G([[...mez(-0.14), 0.16, 0.12], [...mez(0.1), 0.155, 0.12], [...mez(0.5, arco, -arco), 0.17, 0.12], [...mez(0.88, arco * 0.5, -arco * 0.5), 0.19, 0.11], [...mez(1.05), 0.08, 0.075]], ch, 26, 26); G([[...mez(-0.2), 0.165, 0.13], [...mez(0.02), 0.162, 0.125]], pa, 24, 5); if (sport) G([[...mez(0.72, 0.13, -0.13), 0.06, 0.045], [...mez(0.98, 0.1, -0.13), 0.07, 0.06], [...mez(1.12, 0.06, -0.1), 0.05, 0.03]], ch);
   const [rx, ry, rz] = F.rodilla, [px, py, pz] = F.pie;

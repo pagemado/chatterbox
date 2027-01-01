@@ -93,9 +93,10 @@ function pantalla(f) {
 }
 
 function empezar() {
+  animar();
   encender(); moto.colocar(0); t = 0; cuenta = 3; traza = []; parciales = []; acum = 0; teclas.clear();
   record = leer('record:' + c.def.id, null); ponerFantasma(); mundo.ventas.forEach((v) => v.recoge()); moto.tirados.clear(); moto.tira.length = 0; $('delta').textContent = ''; aviso('3', 'grande', 1); pitido(440);
-  pantalla('salida'); ponerCamara(1);
+  pantalla('salida'); mezclar(1); ponerCamara(1);
 }
 function terminar(tiempo) {
   const antes = record?.t, mejor = !record || tiempo < antes;
@@ -180,16 +181,24 @@ function encerrar(p) {
   const l = moto.dentro, q = c.cerca(p.x, p.z, moto.idx), r = c.rumbo[q.idx], f = l.lado * q.lat - c.hw, a = c.relativo(l, q.idx, q.s), f2 = T.MathUtils.clamp(f, 3.9, 11.6), a2 = T.MathUtils.clamp(a, 0.5, l.largo - 0.5);
   p.x += Math.cos(r) * l.lado * (f2 - f) + Math.sin(r) * (a2 - a); p.z += -Math.sin(r) * l.lado * (f2 - f) + Math.cos(r) * (a2 - a); p.y = Math.min(p.y, q.yPista + 2.75);
 }
+// La física va a pasos fijos; lo que se ve es un punto intermedio entre los dos últimos, para que el avance sea continuo.
+const CAMPOS = ['x', 'y', 'z', 'vx', 'vz', 'vel', 'incl', 'rueda', 'cabeceo', 'manillar', 'impulso'], previo = {}, ver = {};
+const recordar = () => { for (const k of CAMPOS) previo[k] = moto[k]; previo.h = moto.h; };
+function mezclar(k) {
+  if (previo.x === undefined || Math.abs(previo.x - moto.x) + Math.abs(previo.z - moto.z) > 3) k = 1;
+  for (const n of CAMPOS) ver[n] = k >= 1 ? moto[n] : previo[n] + (moto[n] - previo[n]) * k;
+  ver.h = k >= 1 ? moto.h : previo.h + Math.atan2(Math.sin(moto.h - previo.h), Math.cos(moto.h - previo.h)) * k; ver.suelo = moto.suelo;
+}
 function ponerCamara(k) {
-  const v = moto.vel, ax = v > 4 ? moto.vx / v : Math.sin(moto.h), az = v > 4 ? moto.vz / v : Math.cos(moto.h), mx = ax * 0.45 + Math.sin(moto.h) * 0.55, mz = az * 0.45 + Math.cos(moto.h) * 0.55, D = moto.dentro ? 3.6 : 5 + v * 0.035;
-  const p = new T.Vector3(moto.x - mx * D, moto.y + 2.25, moto.z - mz * D); camara.position.lerp(p, k); if (moto.dentro) encerrar(camara.position);
+  const v = ver.vel, ax = v > 4 ? ver.vx / v : Math.sin(ver.h), az = v > 4 ? ver.vz / v : Math.cos(ver.h), mx = ax * 0.45 + Math.sin(ver.h) * 0.55, mz = az * 0.45 + Math.cos(ver.h) * 0.55, D = moto.dentro ? 3.6 : 5 + v * 0.035;
+  const p = new T.Vector3(ver.x - mx * D, ver.y + 2.25, ver.z - mz * D); camara.position.lerp(p, k); if (moto.dentro) encerrar(camara.position);
   camara.position.y = Math.max(camara.position.y, c.suelo(camara.position.x, camara.position.z, c.cerca(camara.position.x, camara.position.z, moto.idx)) + 0.8);
-  mirada.lerp(p.set(moto.x + mx * 5, moto.y + 1.1, moto.z + mz * 5), Math.min(1, k * 1.8)); camara.lookAt(mirada);
-  const fov = (camara.aspect < 1 ? 76 : 60) + v * 0.38 + moto.impulso * 7; camara.fov += (fov - camara.fov) * k; camara.updateProjectionMatrix();
+  mirada.lerp(p.set(ver.x + mx * 5, ver.y + 1.1, ver.z + mz * 5), Math.min(1, k * 1.8)); camara.lookAt(mirada);
+  const fov = (camara.aspect < 1 ? 76 : 60) + v * 0.38 + ver.impulso * 7; camara.fov += (fov - camara.fov) * k; camara.updateProjectionMatrix();
 }
 
 function verFantasma() {
-  const f = t * 10, i = Math.floor(f), a = record.traza[i], b = record.traza[i + 1]; if (!a || !b) { sombra.visible = false; return; }
+  const f = Math.max(0, t - PASO + acum) * 10, i = Math.floor(f), a = record.traza[i], b = record.traza[i + 1]; if (!a || !b) { sombra.visible = false; return; }
   const k = f - i, m = (n) => a[n] + (b[n] - a[n]) * k, dh = Math.atan2(Math.sin(b[3] - a[3]), Math.cos(b[3] - a[3]));
   sombra.ver({ x: m(0), y: m(1), z: m(2), h: a[3] + dh * k, incl: m(4) });
 }
@@ -211,9 +220,15 @@ const enMenu = () => fase === 'menu' || fase === 'fin' || fase === 'tabla';
 // En el suelo, cada rueda descansa sobre su propio punto: ni se hunde en bordillos ni flota en rampas.
 const EJE = 0.68, pie = { y: 0, cabeceo: 0 };
 function apoyada() {
-  if (!moto.suelo) return moto;
-  const alto = (k) => { const x = moto.x + Math.sin(moto.h) * k, z = moto.z + Math.cos(moto.h) * k; return c.suelo(x, z, c.cerca(x, z, moto.idx)); }, a = alto(EJE), b = alto(-EJE);
-  pie.y = (a + b) / 2; pie.cabeceo = -Math.atan2(a - b, EJE * 2); return { ...moto, ...pie };
+  if (!ver.suelo) return ver;
+  const alto = (k) => { const x = ver.x + Math.sin(ver.h) * k, z = ver.z + Math.cos(ver.h) * k; return c.suelo(x, z, c.cerca(x, z, moto.idx)); }, a = alto(EJE), b = alto(-EJE);
+  pie.y = (a + b) / 2; pie.cabeceo = -Math.atan2(a - b, EJE * 2); return { ...ver, ...pie };
+}
+// La luz sigue a la moto a saltos del tamaño de un punto de su mapa: así los bordes de las sombras no tiemblan.
+const ladoX = new T.Vector3(0, 1, 0).cross(SOL).normalize(), ladoY = new T.Vector3().crossVectors(SOL, ladoX), foco = new T.Vector3();
+function alumbrar() {
+  const g = (sol.shadow.camera.right * 2) / sol.shadow.mapSize.x, a = foco.set(ver.x, ver.y, ver.z).dot(ladoX), b = foco.dot(ladoY);
+  foco.addScaledVector(ladoX, Math.round(a / g) * g - a).addScaledVector(ladoY, Math.round(b / g) * g - b); sol.target.position.copy(foco); sol.position.copy(foco).addScaledVector(SOL, 110);
 }
 let ultimo = performance.now(), tPanel = 0;
 function cuadro(ahora) {
@@ -223,16 +238,17 @@ function cuadro(ahora) {
     const a = Math.ceil(cuenta); cuenta -= dt; const n = Math.ceil(cuenta);
     if (cuenta <= 0) { pantalla('carrera'); aviso('¡Dale!', 'grande', 0.8); pitido(880, 0.4); } else if (n < a) { aviso(String(n), 'grande', 1); pitido(440); }
   }
-  if (fase === 'carrera') { acum += dt; while (acum >= PASO && fase === 'carrera') { simular(PASO); acum -= PASO; } gas = entrada(0).gas; }
-  else if (enMenu()) { acum += dt; while (acum >= PASO) { const e = piloto(c, moto); moto.paso(PASO, e); acum -= PASO; } if (moto.lejos) moto.colocar(moto.avance % c.largo); }
+  if (fase === 'carrera') { acum += dt; while (acum >= PASO && fase === 'carrera') { recordar(); simular(PASO); acum -= PASO; } gas = entrada(0).gas; }
+  else if (enMenu()) { acum += dt; while (acum >= PASO) { const e = piloto(c, moto); recordar(); moto.paso(PASO, e); acum -= PASO; } if (moto.lejos) moto.colocar(moto.avance % c.largo); }
 
+  mezclar(fase === 'carrera' || enMenu() ? acum / PASO : 1);
   if (fase !== 'pausa') {
     if (moto.suelo && moto.vel > 8 && Math.random() < dt * ((moto.fuera ? 40 : 0) + (c.def.agarre < 0.9 ? moto.vel * 0.9 : 0))) polvo.echa(moto.x - Math.sin(moto.h) * 0.8, moto.y, moto.z - Math.cos(moto.h) * 0.8);
-    polvo.paso(dt); const ap = apoyada(); modelo.ver(ap); mancha.position.set(moto.x, (moto.suelo ? ap.y : c.suelo(moto.x, moto.z, c.cerca(moto.x, moto.z, moto.idx))) + 0.04, moto.z); mancha.rotation.set(moto.suelo ? ap.cabeceo : 0, moto.h, 0, 'YXZ'); if (sombra?.visible) verFantasma();
+    polvo.paso(dt); const ap = apoyada(); modelo.ver(ap); mancha.position.set(ver.x, (moto.suelo ? ap.y : c.suelo(ver.x, ver.z, c.cerca(ver.x, ver.z, moto.idx))) + 0.04, ver.z); mancha.rotation.set(moto.suelo ? ap.cabeceo : 0, ver.h, 0, 'YXZ'); if (sombra?.visible) verFantasma();
     if (enMenu()) {
-      orbita += dt * 0.16; const a = moto.h - 1.5 + Math.sin(orbita) * 0.6, D = camara.aspect < 1 ? 5.2 : 3.7;
-      camara.position.set(moto.x + Math.sin(a) * D, moto.y + 1.15, moto.z + Math.cos(a) * D); camara.fov = 50;
-      mirada.set(moto.x, moto.y + (camara.aspect < 1 ? 0.1 : 0.75), moto.z); camara.lookAt(mirada);
+      orbita += dt * 0.16; const a = ver.h - 1.5 + Math.sin(orbita) * 0.6, D = camara.aspect < 1 ? 5.2 : 3.7;
+      camara.position.set(ver.x + Math.sin(a) * D, ver.y + 1.15, ver.z + Math.cos(a) * D); camara.fov = 50;
+      mirada.set(ver.x, ver.y + (camara.aspect < 1 ? 0.1 : 0.75), ver.z); camara.lookAt(mirada);
       // La moto queda a la derecha en horizontal y arriba en vertical: el menú ocupa el resto.
       const w = innerWidth, h = innerHeight; camara.setViewOffset(w, h, w > h ? -w * 0.17 : 0, w > h ? h * 0.06 : h * 0.12, w, h);
     } else { camara.clearViewOffset(); ponerCamara(1 - Math.exp(-7 * dt)); }
@@ -242,22 +258,25 @@ function cuadro(ahora) {
     if (avisoT > 0 && (avisoT -= dt) <= 0) $('aviso').textContent = '';
   }
   sonar(gas); mundo.lluvia?.forEach((l) => { l.visible = !moto.dentro; });
-  mundo.paso(fase === 'pausa' ? 0 : dt, camara); sol.position.set(moto.x, moto.y, moto.z).addScaledVector(SOL, 110); sol.target.position.set(moto.x, moto.y, moto.z);
+  mundo.paso(fase === 'pausa' ? 0 : dt, camara); alumbrar();
   pintar(); ajustar(dt);
 }
 
-// Calidad: cada nivel alivia un poco más al equipo. En el móvil se empieza sin el acabado de cine.
-// Campos: resolución máxima, acabado de cine, sombras, distancia a la que se ve.
-const NIVELES = [[1.75, 1, 1, 1], [1.5, 0, 1, 1], [1.2, 0, 1, 0.8], [1, 0, 1, 0.65], [1, 0, 0, 0.5], [0.8, 0, 0, 0.45], [0.65, 0, 0, 0.4]];
-let nivel = Math.min(NIVELES.length - 1, Math.max(tactil ? 2 : 0, leer('nivel', 0))), suma = 0, vistos = -30, media = 0, inutil = 0;
+// Calidad: cada nivel alivia un poco más al equipo. Baja sola si hace falta y, si va sobrado, sube al empezar otra carrera.
+// Campos: resolución máxima, acabado de cine (solo ordenador), sombras, distancia a la que se ve.
+const NIVELES = [[2, 1, 1, 1], [1.7, 0, 1, 1], [1.4, 0, 1, 0.85], [1.15, 0, 1, 0.7], [1, 0, 1, 0.6], [0.9, 0, 0, 0.5], [0.75, 0, 0, 0.45], [0.6, 0, 0, 0.4]];
+const MEJOR = tactil ? 1 : 0; let nivel = Math.min(NIVELES.length - 1, Math.max(MEJOR, leer('calidad', tactil ? 2 : 0))), techo = MEJOR, suma = 0, vistos = -40, media = 0, inutil = 0, partida = nivel, fijo = false, bien = 0;
 function pintar() { if (NIVELES[nivel][1]) cine(escena, camara, fase === 'carrera' ? T.MathUtils.clamp((moto.vel - 22) / 36, 0, 1) : 0); else render.render(escena, camara); }
-// Baja de nivel si no llega a unas 50 imágenes por segundo. Si bajar no sirve de nada (p. ej. móvil en ahorro, limitado a 30), para.
 function ajustar(dt) {
-  if (++vistos <= 0) return; suma += Math.min(dt, 0.1); if (vistos < 45) return; const m = suma / vistos; vistos = suma = 0;
-  if (media && m > media * 0.95) inutil++; else if (media) inutil = 0; media = 0;
-  if (m < 0.0205 || nivel === NIVELES.length - 1 || inutil > 2) return;
-  media = m; nivel++; vistos = -12; guardar('nivel', nivel); medir();
+  if (document.hidden || dt >= 0.1) { suma = 0; vistos = Math.min(vistos, -5); return; }
+  if (++vistos <= 0) return; suma += dt; if (vistos < 40) return; const m = suma / vistos; vistos = suma = 0;
+  if (fijo) return; if (m < 0.0185) { bien++; media = inutil = 0; partida = nivel; return; } bien = 0;
+  // Si bajar no acelera nada (móvil en ahorro, limitado a 30), el freno no es el dibujo: se recupera la calidad.
+  if (media) { if (m > media * 0.95) inutil++; else inutil = 0; } if (inutil > 1) { nivel = partida; fijo = true; guardar('calidad', nivel); medir(); return; }
+  if (nivel === NIVELES.length - 1) return; techo = Math.max(techo, nivel + 1); media = m; nivel++; vistos = -12; guardar('calidad', nivel); medir();
 }
+// Un nivel que ya se quedó corto no se vuelve a intentar en la misma sesión.
+function animar() { if (!fijo && bien >= 8 && nivel > techo) { nivel--; bien = 0; media = inutil = 0; partida = nivel; guardar('calidad', nivel); medir(); calentar(); } vistos = -30; suma = 0; }
 function medir() {
   const [res, , sombras, lejos] = NIVELES[nivel]; render.setPixelRatio(Math.min(devicePixelRatio * Math.min(1, res), res)); render.setSize(innerWidth, innerHeight, false); camara.aspect = innerWidth / innerHeight; camara.far = 1500; camara.updateProjectionMatrix();
   sol.castShadow = !!sombras; mancha.visible = !sombras; if (escena.fog && c) escena.fog.far = (c.def.lluvia ? 480 : 900) * lejos; mundo?.alcance(lejos);
@@ -274,4 +293,4 @@ $('son').onclick = $('son2').onclick = () => { sonido = !sonido; guardar('sonido
 document.body.classList.toggle('tactil', tactil); $('marca').textContent = NOMBRE;
 await document.fonts.load('800 40px Saira').catch(() => {});
 ponerMoto(mod); cargar(0); pantalla('menu'); requestAnimationFrame(cuadro);
-if (location.hash === '#prueba') window.prueba = { teclas, piloto, get c() { return c; }, get moto() { return moto; }, get fase() { return fase; }, get modelo() { return modelo; }, caja, get nivel() { return nivel; }, SOL, get t() { return t; }, cargar, empezar, render, pintar, ponerMoto, MOTOS, get mundo() { return mundo; }, camara: ponerCamara, cam: camara, apoyada, escena, sol, ya() { cuenta = 0.001; } };
+if (location.hash === '#prueba') window.prueba = { teclas, piloto, get c() { return c; }, get moto() { return moto; }, get fase() { return fase; }, get modelo() { return modelo; }, caja, get nivel() { return nivel; }, SOL, get t() { return t; }, cargar, empezar, render, pintar, ponerMoto, MOTOS, get mundo() { return mundo; }, camara: (k) => { mezclar(1); ponerCamara(k); }, cam: camara, apoyada: () => { mezclar(1); return apoyada(); }, ver, previo, get acum() { return acum; }, escena, sol, ya() { cuenta = 0.001; } };
