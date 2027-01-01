@@ -27,8 +27,8 @@ export function crearMotor(x, salida) {
     // rev: 0 a 1. gas: 0 o 1. corte: cambio de marcha en curso
     pon(suena, rev, gas, corte) {
       const n = x.currentTime, rpm = f.ralenti + (f.corte - f.ralenti) * Math.max(0, rev - 0.1) / 0.9;
-      s.playbackRate.setTargetAtTime(rpm / BASE, n, 0.025); sube.gain.setTargetAtTime(gas ? 1.5 : 0.75, n, 0.05); paso.frequency.setTargetAtTime((gas ? 1 : 0.5) * f.brillo * (0.7 + rev * 1.5), n, 0.05);
-      vol.gain.setTargetAtTime(suena ? f.peso * (0.5 + rev * 0.3) * (gas ? 1 : 0.68) * (corte ? 0.3 : 1) : 0, n, corte ? 0.012 : 0.04);
+      s.playbackRate.setTargetAtTime(rpm / BASE, n, 0.025); sube.gain.setTargetAtTime(0.75 + 0.75 * gas, n, 0.05); paso.frequency.setTargetAtTime((0.5 + 0.5 * gas) * f.brillo * (0.7 + rev * 1.5), n, 0.05);
+      vol.gain.setTargetAtTime(suena ? f.peso * (0.5 + rev * 0.3) * (0.68 + 0.32 * gas) * (corte ? 0.3 : 1) : 0, n, corte ? 0.012 : 0.04);
       // Petardeo del escape al cortar gas o cambiar arriba
       if (suena && antes && (!gas || corte) && rev > 0.5) petar = corte ? 1 : 3; antes = !!gas && !corte;
       if (petar > 0 && suena) for (; petar > 0; petar--) { const p = x.createBufferSource(), g = x.createGain(), b = x.createBiquadFilter(); p.buffer = ruido; b.type = 'lowpass'; b.frequency.value = 900; g.gain.value = 0.7 + Math.random() * 0.5; p.connect(b).connect(g).connect(salida); p.start(n + 0.03 + petar * (0.05 + Math.random() * 0.06)); }

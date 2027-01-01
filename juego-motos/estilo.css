@@ -18,6 +18,7 @@ button:focus-visible{outline:3px solid var(--papel);outline-offset:3px}
 #menu{position:fixed;inset:0 auto 0 0;width:min(470px,46vw);padding:var(--t) 28px var(--b) var(--l);flex-direction:column;justify-content:safe center;gap:16px;background:linear-gradient(90deg,#14201ff0 55%,#14201f00);overflow-y:auto}
 h1{font-size:clamp(64px,10vw,124px);line-height:.85;font-weight:800;color:var(--acento)}
 #lema{font-size:23px}
+#menu .fila{gap:6px}#menu .fila button{padding-inline:10px;font-size:16px}#menu .fila .fuerte{padding-inline:22px;font-size:24px}
 #circuitos{display:grid;gap:6px}
 #circuitos button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left}
 #menu button:not(.fuerte,[aria-pressed=true]),.cartel button:not(.fuerte){background:#33494680}
@@ -46,11 +47,11 @@ h2{font-size:34px;line-height:1;font-weight:800;color:var(--acento)}
 #mandos{display:none}
 .tactil #mandos{position:fixed;inset:auto var(--r) var(--b) var(--l);display:flex;gap:10px;align-items:end}
 #mandos span{flex:1}
-#mandos button{width:76px;height:76px;padding:0;touch-action:none;font-size:20px;background:#14201fa8}#mandos .fuerte{background:var(--roja);width:88px;height:88px}
+#mandos button{width:76px;height:76px;padding:0;touch-action:none;font-size:20px;background:#14201fa8}#mandos .fuerte{background:var(--roja);width:84px;height:84px}#giros{display:grid;grid-template-columns:auto auto;gap:10px}#mandos [data-cambio]{height:58px;font-size:36px;font-weight:800;line-height:1;color:var(--acento)}body:not(.manual) [data-cambio]{display:none}#mandos #gas{width:88px;height:min(168px,44vh);align-self:end;font-size:25px;font-weight:800;background:linear-gradient(0deg,var(--acento) calc(var(--g,0)*100%),#14201fa8 0);text-shadow:0 1px 6px #14201f}
 .tactil #panel{right:auto;left:50%;transform:translateX(-50%);width:132px;bottom:var(--b)}.tactil #delta{position:absolute;top:0;left:calc(100% + 12px)}
-@media(max-aspect-ratio:1/1){.tactil #panel{width:122px;bottom:calc(var(--b) + 96px)}#menu{inset:auto 0 0;width:auto;padding:70px var(--r) var(--b) var(--l);background:linear-gradient(0deg,#14201ff5 75%,#14201f00);gap:12px;max-height:72vh}#mandos button{width:66px}#mandos .fuerte{width:78px}}
+@media(max-aspect-ratio:1/1){.tactil #panel{width:128px;inset:calc(var(--t) + 62px) auto auto var(--l);transform:none}#menu{inset:auto 0 0;width:auto;padding:70px var(--r) var(--b) var(--l);background:linear-gradient(0deg,#14201ff5 75%,#14201f00);gap:12px;max-height:72vh}#menu .fila{flex-wrap:nowrap}#menu .fila button{padding-inline:7px;font-size:15px;white-space:nowrap}#menu .fila .fuerte{padding-inline:16px;font-size:21px}#mandos button{width:62px}#mandos .fuerte{width:72px}#mandos #gas{width:74px}#mandos,#giros{gap:8px}}
 @media(max-height:680px) and (min-aspect-ratio:1/1){h1{font-size:64px}#menu{gap:10px}}
-@media(max-height:480px){#ficha,#lemaMoto{display:none}#motos button{min-height:44px;padding-block:3px}h1{font-size:54px}#menu{gap:7px;justify-content:start}#lema{font-size:18px}#circuitos button{min-height:44px;padding-block:2px}.ayuda-tactil{font-size:15px}.tactil #mapa{width:96px}}
+@media(max-height:480px){#ficha,#lemaMoto{display:none}#motos button{min-height:44px;padding-block:3px}h1{font-size:54px}#menu .fila{flex-wrap:nowrap}#menu .fila button{padding-inline:7px;font-size:14px;white-space:nowrap}#menu .fila .fuerte{padding-inline:16px;font-size:20px}#menu{gap:7px;justify-content:start}#lema{font-size:18px}#circuitos button{min-height:44px;padding-block:2px}.ayuda-tactil{font-size:15px}.tactil #mapa{width:96px}}
 #tabla{max-height:calc(100dvh - 32px);bottom:auto;top:50%;transform:translate(-50%,-50%);overflow-y:auto}
 #lista{padding:0;list-style:none;counter-reset:p}#lista:empty{display:none}
 #lista li{counter-increment:p;display:flex;gap:12px;padding:5px 0;font-size:21px}#lista li::before{content:counter(p);width:1.5em;color:var(--acento);font-weight:800}

@@ -1,4 +1,5 @@
 // Circuito y física. Sin nada de pantalla: se puede ejecutar también en Node.
+import { TOPES, empuje } from './caja.js';
 import { trazar } from './trazo.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -138,7 +139,14 @@ export function crearMoto(c, mod) {
     m.golpe = 0; m.caida = 0;
     let gir = 0;
     if (m.suelo) {
-      vf += e.gas * mod.tira * Math.max(0, 1 - (vf / mod.punta) ** 2) * Math.min(1.1, 0.55 + 0.45 * agarre) * dt;
+      const pisa = mod.tira * Math.min(1.1, 0.55 + 0.45 * agarre) * dt, aire = (vf / mod.punta) ** 2;
+      if (!e.marcha) vf += e.gas === 1 ? pisa * Math.max(0, 1 - aire) : e.gas > 0 ? pisa * (e.gas ** 1.3 - aire) : 0;
+      else {
+        // A mano: la marcha decide cuánto empuja y hasta dónde llega. Con poco gas se mantiene una velocidad; sin gas, retiene el motor.
+        const r = Math.max(0, vf) / (mod.punta * TOPES[e.marcha - 1]);
+        if (e.gas > 0 && !e.corte && r < 1) vf += pisa * (e.gas ** 1.3 * empuje(r) - aire); else if (vf > 1) vf -= (1 + 5 * Math.min(1, r) * (8 - e.marcha) / 7) * dt;
+        if (r > 1) vf -= Math.min(9, 4 + (r - 1) * 40) * dt;
+      }
       if (e.freno) vf = vf > 0.5 ? Math.max(0, vf - 30 * (0.35 + 0.65 * agarre) * dt) : Math.max(-6, vf - 8 * dt);
       vf -= vf * (m.fuera ? 0.4 : 0.06) * dt;
       gir = e.giro * Math.min(2.5, (25 * agarre) / Math.max(Math.abs(vf), 5)) * clamp(vf / 5, -1, 1);

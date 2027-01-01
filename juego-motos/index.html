@@ -21,9 +21,9 @@
   <div id="circuitos" role="group" aria-label="Circuito"></div>
   <div id="motos" role="group" aria-label="Moto"></div>
   <p id="lemaMoto"></p><div id="ficha"></div>
-  <div class="fila"><button id="correr" class="fuerte">Correr</button><button id="verTabla">Clasificación</button><button id="son">Sonido: sí</button></div>
-  <p class="ayuda">Flechas o WASD para conducir. Entra en las casas y los bares y sal por la otra puerta: ganas impulso. R repite, Esc pausa.</p>
-  <p class="ayuda-tactil">La moto acelera sola. Entra en las casas y los bares y sal por la otra puerta: ganas impulso.</p>
+  <div class="fila"><button id="correr" class="fuerte">Correr</button><button id="verTabla">Clasificación</button><button class="cambio"></button><button id="son">Sonido: sí</button></div>
+  <p class="ayuda">Flechas o WASD para conducir. E sube marcha, Q la baja y 1 a 6 la ponen directa. Entra en las casas y los bares y sal por la otra puerta: ganas impulso. R repite, Esc pausa.</p>
+  <p class="ayuda-tactil">Gas: cuanto más arriba pulses, más acelera. Con + y − cambias de marcha. Entra en las casas y los bares y sal por la otra puerta: ganas impulso.</p>
 </main>
 
 <section id="hud">
@@ -31,11 +31,11 @@
   <canvas id="mapa" width="260" height="230" aria-hidden="true"></canvas>
   <canvas id="panel" aria-label="Velocímetro"></canvas>
   <button id="pausar">Pausa</button>
-  <div id="mandos"><button data-tecla="izq" aria-label="Izquierda">◀</button><button data-tecla="der" aria-label="Derecha">▶</button><span></span><button data-tecla="freno" class="fuerte">Freno</button></div>
+  <div id="mandos"><div id="giros"><button data-cambio="-1" aria-label="Bajar marcha">−</button><button data-cambio="1" aria-label="Subir marcha">+</button><button data-tecla="izq" aria-label="Izquierda">◀</button><button data-tecla="der" aria-label="Derecha">▶</button></div><span></span><button data-tecla="freno" class="fuerte">Freno</button><button id="gas" aria-label="Acelerador">Gas</button></div>
 </section>
 <p id="aviso" role="status"></p>
 
-<section id="pausa" class="cartel"><h2>En pausa</h2><div class="fila"><button id="seguir" class="fuerte">Seguir</button><button id="repetir">Repetir</button><button id="son2">Sonido: sí</button><button id="salir">Menú</button></div></section>
+<section id="pausa" class="cartel"><h2>En pausa</h2><div class="fila"><button id="seguir" class="fuerte">Seguir</button><button id="repetir">Repetir</button><button class="cambio"></button><button id="son2">Sonido: sí</button><button id="salir">Menú</button></div></section>
 <section id="fin" class="cartel"><h2 id="tituloFin"></h2><p id="tiempoFin"></p><p id="detalleFin"></p><p id="puestoFin" role="status"></p><div class="fila"><button id="otra" class="fuerte">Otra vuelta</button><button id="verTablaFin">Clasificación</button><button id="cambiar">Cambiar circuito o moto</button></div></section>
 <section id="tabla" class="cartel"><h2 id="tituloTabla"></h2><ol id="lista"></ol><p id="estadoTabla" role="status"></p>
   <form id="publicar" hidden><p id="miTiempo"></p><label for="nombre">Nombre de piloto (lo verá todo el mundo)</label><div class="fila"><input id="nombre" minlength="2" maxlength="14" required autocomplete="off" spellcheck="false"><button id="enviar" class="fuerte">Publicar</button></div></form>
