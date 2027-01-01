@@ -1,0 +1,7 @@
+functions
+worker.js
+README.md
+.gitignore
+.assetsignore
+.wrangler
+wrangler.*
