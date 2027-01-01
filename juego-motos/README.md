@@ -7,10 +7,24 @@ Juego 3D de motos contra el reloj para navegador. Es una web estática: no neces
 - `js/escena.js`: gráficos.
 - `js/juego.js`: controles, cámara, récords y sonido.
 
-Los récords se guardan en el navegador de cada jugador; no hay clasificación online.
+El récord y el fantasma se guardan en el navegador de cada jugador.
+
+## Clasificación online
+
+`functions/api/tiempos.js` funciona en Cloudflare Pages con una base de datos D1. En otro alojamiento el juego va igual, pero sin clasificación.
+
+1. En Cloudflare, crea un proyecto de Pages conectado a este repositorio. Directorio raíz: `juego-motos`. Sin comando de compilación; directorio de salida: `/`.
+2. Crea una base de datos D1 (por ejemplo `rasante`).
+3. En los ajustes del proyecto, añade un enlace (binding) D1 con el nombre de variable `DB` apuntando a esa base de datos, y vuelve a desplegar. La tabla se crea sola.
+
+Para borrar un tiempo, desde la consola de D1:
+
+    DELETE FROM tiempos WHERE circuito = 'salinar' AND nombre = 'Fulano';
+
+El servidor descarta los tiempos imposibles, pero no es un sistema antitrampas infalible.
 
 Para probarlo en local:
 
-    python3 -m http.server 8123
+    npx wrangler pages dev . --d1 DB
 
 Terceros incluidos en `vendor/`: Three.js (MIT) y Saira Extra Condensed (OFL), con sus licencias.

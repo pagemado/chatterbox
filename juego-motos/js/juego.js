@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { NOMBRE, CIRCUITOS } from './config.js';
 import { crearCircuito, crearMoto, piloto } from './sim.js';
+import * as online from './online.js';
 import { crearMundo, crearModelo, crearPolvo } from './escena.js';
 
 const $ = (id) => document.getElementById(id);
@@ -62,7 +63,7 @@ function puntosMapa() {
 const aviso = (txt, clase = '', s = 1.3) => { $('aviso').textContent = txt; $('aviso').className = clase; avisoT = s; };
 function pantalla(f) {
   fase = f; document.body.dataset.fase = f;
-  const foco = { menu: 'correr', pausa: 'seguir', fin: 'otra' }[f]; if (foco) $(foco).focus({ preventScroll: true }); else document.activeElement?.blur();
+  const foco = { menu: 'correr', pausa: 'seguir', fin: 'otra', tabla: 'cerrar' }[f]; if (foco) $(foco).focus({ preventScroll: true }); else document.activeElement?.blur();
 }
 
 function empezar() {
@@ -76,7 +77,31 @@ function terminar(tiempo) {
   $('tiempoFin').textContent = reloj(tiempo); $('tituloFin').textContent = mejor ? 'Nuevo récord' : 'Vuelta completada';
   $('detalleFin').textContent = antes === undefined ? 'Tu primer tiempo en este circuito. Ahora corre contra tu fantasma.' : mejor ? `Has bajado ${(antes - tiempo).toFixed(3)} segundos.` : `A ${(tiempo - antes).toFixed(3)} segundos de tu récord, ${reloj(antes)}.`;
   pitido(mejor ? 1040 : 620, 0.5); sombra.visible = false; dibujarMenu(); pantalla('fin');
+  $('puestoFin').textContent = ''; if (mejor && nombre) subir($('puestoFin'));
 }
+
+// Clasificación online
+let nombre = leer('nombre', ''), clave = leer('clave', null), vuelveA = 'menu', pedido = 0;
+async function subir(donde) {
+  const id = c.def.id, n = ++pedido, r = record;
+  if (!clave) guardar('clave', clave = online.nuevaClave());
+  donde.textContent = 'Publicando tu tiempo…';
+  try {
+    const d = await online.publicar({ circuito: id, nombre, jugador: clave, t: r.t, traza: r.traza });
+    if (n === pedido) { donde.textContent = `Vas en el puesto ${d.puesto} de la clasificación.`; listar(d.tiempos); } return true;
+  } catch (e) { if (n === pedido) donde.textContent = e.message; return false; }
+}
+function listar(tiempos) {
+  $('lista').replaceChildren(...tiempos.map((x) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = x.nombre; b.textContent = reloj(x.t / 1000); li.append(a, b); return li; }));
+}
+async function verTabla() {
+  vuelveA = fase; const n = ++pedido, e = $('estadoTabla'); record = leer('record:' + c.def.id, null);
+  $('tituloTabla').textContent = c.def.nombre; $('lista').replaceChildren(); e.textContent = 'Cargando tiempos…';
+  $('publicar').hidden = !record; $('nombre').value = nombre; if (record) $('miTiempo').textContent = `Tu récord: ${reloj(record.t)}`;
+  pantalla('tabla');
+  try { const d = await online.mejores(c.def.id); if (n === pedido) { listar(d.tiempos); e.textContent = d.tiempos.length ? '' : 'Todavía no hay tiempos. Estrénala tú.'; } } catch (x) { if (n === pedido) { e.textContent = x.message; $('publicar').hidden = true; } }
+}
+const cerrarTabla = () => { pedido++; pantalla(vuelveA); };
 const alMenu = () => { sombra.visible = false; moto.colocar(20); pantalla('menu'); };
 const pausar = () => { if (fase === 'carrera' || fase === 'salida') { previa = fase; pantalla('pausa'); } };
 const seguir = () => { teclas.clear(); pantalla(previa); };
@@ -85,8 +110,8 @@ const seguir = () => { teclas.clear(); pantalla(previa); };
 const teclas = new Set(), MAPA = { KeyW: 'gas', ArrowUp: 'gas', KeyS: 'freno', ArrowDown: 'freno', KeyA: 'izq', ArrowLeft: 'izq', KeyD: 'der', ArrowRight: 'der', Space: 'derrape' };
 addEventListener('keydown', (e) => {
   const corriendo = fase === 'carrera' || fase === 'salida';
-  if (e.code === 'Escape' && !e.repeat) { corriendo ? pausar() : fase === 'pausa' ? seguir() : 0; return; }
-  if (e.code === 'KeyR' && !e.repeat && fase !== 'menu') return empezar();
+  if (e.code === 'Escape' && !e.repeat) { corriendo ? pausar() : fase === 'tabla' ? cerrarTabla() : fase === 'pausa' ? seguir() : 0; return; }
+  if (e.code === 'KeyR' && !e.repeat && fase !== 'menu' && fase !== 'tabla') return empezar();
   if (MAPA[e.code] && corriendo) { teclas.add(MAPA[e.code]); e.preventDefault(); }
 });
 addEventListener('keyup', (e) => teclas.delete(MAPA[e.code]));
@@ -145,6 +170,7 @@ function simular(dt) {
   if (moto.avance >= c.largo) terminar(t - dt + (dt * (c.largo - antes)) / Math.max(1e-6, moto.avance - antes));
 }
 
+const enMenu = () => fase === 'menu' || fase === 'fin' || fase === 'tabla';
 let ultimo = performance.now();
 function cuadro(ahora) {
   requestAnimationFrame(cuadro); const dt = Math.min(0.1, (ahora - ultimo) / 1000); ultimo = ahora;
@@ -154,12 +180,12 @@ function cuadro(ahora) {
     if (cuenta <= 0) { pantalla('carrera'); aviso('¡Dale!', 'grande', 0.8); pitido(880, 0.4); } else if (n < a) { aviso(String(n), 'grande', 1); pitido(440); }
   }
   if (fase === 'carrera') { acum += dt; while (acum >= PASO && fase === 'carrera') { simular(PASO); acum -= PASO; } gas = entrada(0).gas; }
-  else if (fase === 'menu' || fase === 'fin') { acum += dt; while (acum >= PASO) { const e = piloto(c, moto); moto.paso(PASO, e); acum -= PASO; } if (moto.lejos) moto.colocar(moto.avance % c.largo); }
+  else if (enMenu()) { acum += dt; while (acum >= PASO) { const e = piloto(c, moto); moto.paso(PASO, e); acum -= PASO; } if (moto.lejos) moto.colocar(moto.avance % c.largo); }
 
   if (fase !== 'pausa') {
     if (moto.suelo && moto.vel > 8 && Math.random() < dt * ((moto.fuera ? 40 : 0) + Math.abs(moto.lateral) * 7 + (c.def.agarre < 0.9 ? moto.vel * 0.7 : 0))) polvo.echa(moto.x - Math.sin(moto.h) * 0.8, moto.y, moto.z - Math.cos(moto.h) * 0.8);
     polvo.paso(dt); modelo.ver(moto); if (sombra.visible) verFantasma();
-    if (fase === 'menu' || fase === 'fin') {
+    if (enMenu()) {
       orbita += dt * 0.16; const a = moto.h + 1.75 + Math.sin(orbita) * 0.6, D = camara.aspect < 1 ? 5.2 : 3.7;
       camara.position.set(moto.x + Math.sin(a) * D, moto.y + 1.15, moto.z + Math.cos(a) * D); camara.fov = 50;
       mirada.set(moto.x, moto.y + (camara.aspect < 1 ? 0.1 : 0.75), moto.z); camara.lookAt(mirada);
@@ -179,6 +205,11 @@ function medir() { render.setPixelRatio(Math.min(devicePixelRatio, tactil ? 1.5 
 addEventListener('resize', medir); medir();
 $('correr').onclick = $('otra').onclick = $('repetir').onclick = empezar; $('seguir').onclick = seguir; $('pausar').onclick = pausar;
 $('salir').onclick = $('cambiar').onclick = alMenu;
+$('verTabla').onclick = $('verTablaFin').onclick = verTabla; $('cerrar').onclick = cerrarTabla;
+$('publicar').onsubmit = async (e) => {
+  e.preventDefault(); const b = $('enviar'); nombre = $('nombre').value.replace(/\s+/g, ' ').trim(); b.disabled = true;
+  if (await subir($('estadoTabla'))) guardar('nombre', nombre); else nombre = leer('nombre', ''); b.disabled = false;
+};
 $('son').onclick = () => { sonido = !sonido; guardar('sonido', sonido); dibujarMenu(); };
 document.body.classList.toggle('tactil', tactil); $('marca').textContent = NOMBRE;
 await document.fonts.load('800 40px Saira').catch(() => {});

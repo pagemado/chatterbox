@@ -19,7 +19,7 @@
   <h1 id="marca">RASANTE</h1>
   <p id="lema"></p>
   <div id="circuitos" role="group" aria-label="Circuito"></div>
-  <div class="fila"><button id="correr" class="fuerte">Correr</button><button id="son">Sonido: sí</button></div>
+  <div class="fila"><button id="correr" class="fuerte">Correr</button><button id="verTabla">Clasificación</button><button id="son">Sonido: sí</button></div>
   <p class="ayuda">Flechas o WASD para conducir. Mantén Espacio para derrapar y suéltalo para salir con impulso. R repite, Esc pausa.</p>
   <p class="ayuda-tactil">La moto acelera sola. Mantén Derrape en las curvas y suéltalo para salir con impulso.</p>
 </main>
@@ -34,7 +34,10 @@
 <p id="aviso" role="status"></p>
 
 <section id="pausa" class="cartel"><h2>En pausa</h2><div class="fila"><button id="seguir" class="fuerte">Seguir</button><button id="repetir">Repetir</button><button id="salir">Menú</button></div></section>
-<section id="fin" class="cartel"><h2 id="tituloFin"></h2><p id="tiempoFin"></p><p id="detalleFin"></p><div class="fila"><button id="otra" class="fuerte">Otra vuelta</button><button id="cambiar">Cambiar de circuito</button></div></section>
+<section id="fin" class="cartel"><h2 id="tituloFin"></h2><p id="tiempoFin"></p><p id="detalleFin"></p><p id="puestoFin" role="status"></p><div class="fila"><button id="otra" class="fuerte">Otra vuelta</button><button id="verTablaFin">Clasificación</button><button id="cambiar">Cambiar de circuito</button></div></section>
+<section id="tabla" class="cartel"><h2 id="tituloTabla"></h2><ol id="lista"></ol><p id="estadoTabla" role="status"></p>
+  <form id="publicar" hidden><p id="miTiempo"></p><label for="nombre">Nombre de piloto (lo verá todo el mundo)</label><div class="fila"><input id="nombre" minlength="2" maxlength="14" required autocomplete="off" spellcheck="false"><button id="enviar" class="fuerte">Publicar</button></div></form>
+  <div class="fila"><button id="cerrar">Volver</button></div></section>
 <script>addEventListener('error',()=>{const c=document.getElementById('cargando');if(document.body.dataset.fase==='carga')c.textContent='No se ha podido abrir el juego. Necesita un navegador actualizado con WebGL activado.'},true);addEventListener('unhandledrejection',()=>dispatchEvent(new Event('error')))</script>
 <script type="module" src="js/juego.js"></script>
 </body>

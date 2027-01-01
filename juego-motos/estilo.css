@@ -38,7 +38,7 @@ h1{font-size:clamp(64px,10vw,124px);line-height:.85;font-weight:800;color:var(--
 #aviso{position:fixed;inset:24% 0 auto;text-align:center;font-weight:800;font-size:38px;pointer-events:none;text-shadow:0 3px 14px #14201fd0}
 #aviso.grande{font-size:120px;line-height:1}
 body:not([data-fase=carrera],[data-fase=salida]) #aviso{display:none}
-[data-fase=pausa] #pausa,[data-fase=fin] #fin{display:grid}
+[data-fase=pausa] #pausa,[data-fase=fin] #fin,[data-fase=tabla] #tabla{display:grid}
 .cartel{position:fixed;left:50%;bottom:max(7vh,var(--b));transform:translateX(-50%);width:min(520px,calc(100vw - 32px));padding:26px 28px;gap:12px;background:#14201ff0;border-radius:8px}
 h2{font-size:34px;line-height:1;font-weight:800;color:var(--acento)}
 #tiempoFin{font-weight:800;font-size:76px;line-height:1;font-variant-numeric:tabular-nums}
@@ -49,3 +49,11 @@ h2{font-size:34px;line-height:1;font-weight:800;color:var(--acento)}
 .tactil #marcador{top:calc(var(--t) + 62px);bottom:auto;left:var(--l);right:auto;text-align:left}.tactil #vel{font-size:40px}.tactil #barra{width:120px}.tactil #delta{position:absolute;top:0;left:calc(100% + 12px)}
 @media(max-aspect-ratio:1/1){#menu{inset:auto 0 0;width:auto;padding:70px var(--r) var(--b) var(--l);background:linear-gradient(0deg,#14201ff5 75%,#14201f00);gap:12px;max-height:72vh}#mandos button{width:66px}#mandos .fuerte{width:78px}}
 @media(max-height:480px){h1{font-size:54px}#menu{gap:7px;justify-content:start}#lema{font-size:18px}#circuitos button{min-height:44px;padding-block:2px}.ayuda-tactil{font-size:15px}.tactil #mapa{width:96px}}
+#tabla{max-height:calc(100dvh - 32px);bottom:auto;top:50%;transform:translate(-50%,-50%);overflow-y:auto}
+#lista{padding:0;list-style:none;counter-reset:p}#lista:empty{display:none}
+#lista li{counter-increment:p;display:flex;gap:12px;padding:5px 0;font-size:21px}#lista li::before{content:counter(p);width:1.5em;color:var(--acento);font-weight:800}
+#lista span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lista b{font-weight:800;font-variant-numeric:tabular-nums}
+#estadoTabla:empty,#puestoFin:empty{display:none}
+#publicar{gap:8px}#publicar:not([hidden]){display:grid}
+input{font:inherit;color:var(--tinta);background:var(--papel);border:0;border-radius:4px;min-height:48px;padding:8px 14px;flex:1 1 160px;-webkit-user-select:text;user-select:text}
+input:focus-visible{outline:3px solid var(--acento);outline-offset:3px}button:disabled{opacity:.6}
