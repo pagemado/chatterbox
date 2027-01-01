@@ -38,9 +38,16 @@ export function crearCircuito(def) {
   const enCasas = (i) => (def.casas ?? []).some(([a, b]) => i / N >= a && i / N <= b);
   for (let i = 0; i < N; i++) for (const l of [0, 1]) { if (enCasas(i)) { valla[l][i] = 0; muros[l][i] = hw + 2.5; } else if (valla[l][i]) muros[l][i] = hw + 1; }
 
+  // Ventas: locales abiertos en los que se puede entrar con la moto. Medidas en tramos de pista.
+  const locales = (def.locales ?? []).map((l) => { const n = Math.round(28 / paso); return { ...l, i0: Math.round(l.en * N), n, largo: n * paso, puertas: [[1, 5], [n - 5, n - 1]] }; });
+  const relativo = (l, idx, s = 0) => { let k = idx - l.i0; if (k < -N / 2) k += N; if (k > N / 2) k -= N; return k * paso + s; };
+  const localEn = (idx, lado) => locales.find((l) => { const k = relativo(l, idx); return l.lado === lado && k > -1 && k < l.largo + 1; });
+  const acera = (i, d) => enCasas(i) && d < hw + 12.6;
+
   const casas = [], rc = azar(31);
   for (const [a, b] of def.casas ?? []) for (const lado of [1, -1]) for (let m = a * largo + 5; m < b * largo - 5;) {
     const w = 7.5 + rc() * 3, i = Math.round((m + w / 2) / paso) % N, r = rumbo[i], lat = lado * (hw + 3 + 4.5);
+    if (locales.some((l) => l.lado === lado && m + w + 0.4 > l.i0 * paso && m < l.i0 * paso + l.largo)) { m += 0.8; continue; }
     casas.push({ x: p[i].x + Math.cos(r) * lat, y: p[i].y, z: p[i].z - Math.sin(r) * lat, w: w + 0.5, pisos: rc() > 0.45 ? 2 : 1, g: Math.atan2(-lado * Math.cos(r), lado * Math.sin(r)), v: rc() });
     m += w; if (rc() > 0.86) m += 3;
   }
@@ -73,6 +80,7 @@ export function crearCircuito(def) {
     const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * 430, x = Math.cos(a) * rr, z = Math.sin(a) * rr, d = enMalla(dist, x, z), y = enMalla(alto, x, z);
     if (d < hw + 7 || Math.abs(enMalla(alto, x + 4, z) - y) + Math.abs(enMalla(alto, x, z + 4) - y) > 5) continue;
     if (def.agua !== undefined && y < def.agua + 0.5) continue;
+    if (locales.some((l) => [0, 0.25, 0.5, 0.75, 1].some((t) => { const k = (l.i0 + Math.round(t * l.n)) % N, v = l.lado * (hw + 8); return Math.hypot(p[k].x + Math.cos(rumbo[k]) * v - x, p[k].z - Math.sin(rumbo[k]) * v - z) < 11; }))) continue;
     if (casas.some((k) => Math.abs(k.x - x) < 12 && Math.abs(k.z - z) < 12)) continue;
     const o = { x, y, z, e: 0.75 + rnd() * 0.6, g: rnd() * 6.28 };
     if (d < 42) { if (objetos.length < def.arboles) objetos.push(o); } else if (lejanos.length < def.arboles * 2) lejanos.push(o);
@@ -86,19 +94,27 @@ export function crearCircuito(def) {
     const s = dx * Math.sin(r) + dz * Math.cos(r), lat = dx * Math.cos(r) - dz * Math.sin(r);
     const o = p[(mejor + (s > 0 ? 1 : N - 1)) % N];
     const yPista = p[mejor].y + (o.y - p[mejor].y) * clamp(Math.abs(s) / paso, 0, 1);
-    return { idx: mejor, s, lat, d: Math.max(Math.abs(lat), Math.sqrt(m) - paso), yPista };
+    return { idx: mejor, s, lat, acera: acera(mejor, Math.abs(lat)), d: Math.max(Math.abs(lat), Math.sqrt(m) - paso), yPista };
   };
-  const suelo = (x, z, c) => { const q = suave(hw + 0.6, hw + 3.5, c.d); return c.yPista * (1 - q) + enMalla(alto, x, z) * q; };
-  return { def, p, N, paso, largo, rumbo, curvatura, hw, alto, dist, MALLA, LADO, objetos, lejanos, casas, valla, enCasas, muros, enMalla, cerca, suelo };
+  // Misma sección que se dibuja: bordillo y acera en el pueblo, arcén y cuneta fuera. Así las ruedas nunca se hunden.
+  const suelo = (x, z, c) => {
+    const f = Math.abs(c.lat) - hw;
+    if (c.acera) return c.yPista + 0.15 * clamp(f / 0.3, 0, 1);
+    if (f < 0) return c.yPista;
+    return Math.max(c.yPista + (f < 1.6 ? -0.045 * f : -0.072 - (f - 1.6) * 0.25), enMalla(alto, x, z));
+  };
+  return { def, p, N, paso, largo, rumbo, curvatura, hw, alto, dist, MALLA, LADO, objetos, lejanos, casas, locales, localEn, relativo, valla, enCasas, muros, enMalla, cerca, suelo };
 }
 
+// Muebles de cada venta: [metros desde la entrada, metros desde la calzada, radio]
+export const MESAS = [[15.5, 9.6, 1.25], [19.3, 9.6, 1.25], [23.1, 9.6, 1.25], [11.2, 4.9, 0.9], [14, 4.9, 0.9], [16.8, 4.9, 0.9], ...[2, 3.5, 5, 6.5, 8, 9.5, 11, 12.2].map((s) => [s, 10, 1.05])];
 const G = 20, V_MAX = 47;
 
 export function crearMoto(c) {
   const m = { x: 0, y: 0, z: 0, h: 0, vx: 0, vy: 0, vz: 0, idx: 0, avance: 0, suelo: true, fuera: false, incl: 0, cabeceo: 0, vel: 0, lateral: 0, carga: 0, impulso: 0, golpe: 0, caida: 0, rueda: 0, manillar: 0 };
   m.colocar = (metros) => {
     const i = ((Math.round(metros / c.paso) % c.N) + c.N) % c.N;
-    Object.assign(m, { x: c.p[i].x, y: c.p[i].y, z: c.p[i].z, h: c.rumbo[i], vx: 0, vy: 0, vz: 0, idx: i, avance: metros, vel: 0, lateral: 0, suelo: true, carga: 0, impulso: 0, incl: 0 });
+    Object.assign(m, { x: c.p[i].x, y: c.p[i].y, z: c.p[i].z, h: c.rumbo[i], vx: 0, vy: 0, vz: 0, idx: i, avance: metros, vel: 0, lateral: 0, suelo: true, carga: 0, impulso: 0, incl: 0, dentro: null, premio: false });
   };
   m.paso = (dt, e) => {
     const sh = Math.sin(m.h), ch = Math.cos(m.h);
@@ -133,28 +149,42 @@ export function crearMoto(c) {
     }
 
     let q = c.cerca(m.x, m.z, m.idx);
-    const lado = Math.sign(q.lat) || 1, tope = c.muros[lado > 0 ? 1 : 0][q.idx], pasa = Math.abs(q.lat) - tope;
-    if (pasa > 0 && pasa < 2.5) {
-      const r = c.rumbo[q.idx], nx = -lado * Math.cos(r), nz = lado * Math.sin(r), vn = m.vx * nx + m.vz * nz;
-      m.x += nx * pasa; m.z += nz * pasa;
-      if (vn < 0) { m.golpe = -vn; const k = Math.max(0.5, 1 + vn * 0.035) * (1 - 0.5 * dt); m.vx = (m.vx - 1.25 * vn * nx) * k; m.vz = (m.vz - 1.25 * vn * nz) * k; }
+    const lado = Math.sign(q.lat) || 1, f = Math.abs(q.lat) - c.hw, r0 = c.rumbo[q.idx];
+    const choca = (nx, nz, hondo) => {
+      const vn = m.vx * nx + m.vz * nz; m.x += nx * hondo; m.z += nz * hondo;
+      if (vn < 0) { m.golpe = Math.max(m.golpe, -vn); const k = Math.max(0.5, 1 + vn * 0.035) * (1 - 0.5 * dt); m.vx = (m.vx - 1.25 * vn * nx) * k; m.vz = (m.vz - 1.25 * vn * nz) * k; }
+    };
+    const fx = lado * Math.cos(r0), fz = -lado * Math.sin(r0), tx = Math.sin(r0), tz = Math.cos(r0), local = c.localEn(q.idx, lado);
+    if (local && f < 12) {
+      const a = c.relativo(local, q.idx, q.s), puerta = local.puertas.findIndex(([u, v]) => a > u * c.paso + 0.3 && a < v * c.paso - 0.3);
+      if (f > 2.5 && f < 3.7 && puerta < 0) m.dentro ? choca(fx, fz, 3.7 - f) : choca(-fx, -fz, f - 2.5);
+      else if (f >= 3.7 && !m.dentro) { m.dentro = local; m.entrada = puerta; }
+      else if (f <= 2.5 && m.dentro) { if (puerta >= 0 && puerta !== m.entrada) { m.premio = true; m.impulso = 1; } m.dentro = null; }
+      if (m.dentro) {
+        if (f > 11.2) choca(-fx, -fz, f - 11.2);
+        if (a < 0.7) choca(tx, tz, 0.7 - a); if (a > local.largo - 0.7) choca(-tx, -tz, a - local.largo + 0.7);
+        for (const [s, h, R] of MESAS) { const ds = a - s, df = f - h, d = Math.hypot(ds, df); if (d < R + 0.4 && d > 0.01) choca((tx * ds + fx * df) / d, (tz * ds + fz * df) / d, R + 0.4 - d); }
+      }
       q = c.cerca(m.x, m.z, m.idx);
+    } else {
+      m.dentro = null; const pasa = f + c.hw - c.muros[lado > 0 ? 1 : 0][q.idx];
+      if (pasa > 0 && pasa < 2.5) { choca(-fx, -fz, pasa); q = c.cerca(m.x, m.z, m.idx); }
     }
     m.idx = q.idx;
     const vueltas = Math.round((m.avance - q.idx * c.paso) / c.largo);
     m.avance = vueltas * c.largo + q.idx * c.paso + q.s;
-    m.fuera = q.d > c.hw + 0.8; m.lejos = q.d > c.hw + 32; m.lat = q.lat;
+    m.fuera = q.d > c.hw + 0.8 && !q.acera; m.lejos = q.d > c.hw + 32; m.lat = q.lat;
 
     const ySuelo = c.suelo(m.x, m.z, q);
     if (m.suelo) {
       const sube = (ySuelo - m.y) / dt;
       if (sube < m.vy - G * dt - 0.9 && vf > 14) { m.suelo = false; m.vy -= G * dt; m.y += m.vy * dt; }
-      else { m.vy = clamp(sube, -25, 14); m.y = ySuelo; }
+      else { m.vy = clamp(sube, -25, q.acera || Math.abs(q.lat) > c.hw ? 1 : 14); m.y = ySuelo; }
     } else {
       m.vy -= G * dt; m.y += m.vy * dt;
       if (m.y <= ySuelo) { m.caida = -m.vy; m.y = ySuelo; m.vy = 0; m.suelo = true; }
     }
-    m.vel = Math.hypot(m.vx, m.vz); m.lateral = vl; m.rueda += vf * dt / 0.34;
+    m.vel = Math.hypot(m.vx, m.vz); m.lateral = vl; m.rueda += vf * dt / 0.26;
     const k = 1 - Math.exp(-9 * dt);
     m.incl += (clamp(-gir * vf / 26, -0.85, 0.85) - m.incl) * k;
     m.cabeceo += ((m.suelo ? clamp(-m.vy / Math.max(vf, 8), -0.5, 0.5) : 0.12) - e.gas * 0.03 * (vf < 15 ? 2 : 1) - m.cabeceo) * k;

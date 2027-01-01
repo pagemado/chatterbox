@@ -15,7 +15,7 @@ const signo = (d) => (d < 0 ? '−' : '+') + Math.abs(d).toFixed(3);
 const render = new T.WebGLRenderer({ canvas: $('lienzo'), antialias: true, powerPreference: 'high-performance' });
 render.shadowMap.enabled = true; render.shadowMap.type = T.PCFShadowMap; render.toneMapping = T.ACESFilmicToneMapping; render.toneMappingExposure = 0.95;
 const escena = new T.Scene(), camara = new T.PerspectiveCamera(60, 1, 0.1, 1500);
-const cielo = new T.HemisphereLight('#fff', '#888', 0.5), sol = new T.DirectionalLight('#fff', 3);
+const cielo = new T.HemisphereLight('#fff', '#888', 0.95), sol = new T.DirectionalLight('#fff', 3);
 sol.castShadow = true; sol.shadow.mapSize.setScalar(tactil ? 1024 : 2048); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.04;
 Object.assign(sol.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, far: 220 });
 escena.add(cielo, sol, sol.target);
@@ -32,8 +32,8 @@ function cargar(i) {
   const d = CIRCUITOS[i];
   c = crearCircuito(d); moto = crearMoto(c); mundo = crearMundo(c, tactil);
   const e = new T.Scene(), suelo = new T.Mesh(new T.CircleGeometry(900, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: new T.Color(d.hierba[0]).multiplyScalar(0.5) })); suelo.position.y = -20; e.add(mundo.cielo, suelo);
-  ambiente?.dispose(); ambiente = pmrem.fromScene(e, 0, 0.1, 1500); escena.environment = ambiente.texture; escena.environmentIntensity = 0.75; mundo.add(mundo.cielo); escena.add(mundo);
-  escena.fog = new T.Fog(d.niebla, d.lluvia ? 45 : 130, d.lluvia ? 480 : 900); sol.color.set(d.sol); sol.intensity = d.luz; cielo.color.set(d.cielo[1]); cielo.groundColor.set(d.hierba[1]); polvo.color(d.lluvia ? '#dfe8ec' : d.pista === 'tierra' ? '#b08a62' : '#c9c2b4');
+  ambiente?.dispose(); ambiente = pmrem.fromScene(e, 0, 0.1, 1500); escena.environment = ambiente.texture; escena.environmentIntensity = 0.55; mundo.add(mundo.cielo); escena.add(mundo);
+  escena.fog = new T.Fog(d.niebla, d.lluvia ? 45 : 130, d.lluvia ? 480 : 900); sol.color.set(d.sol); sol.intensity = d.luz; cielo.color.set(d.cielo[1]).lerp(new T.Color('#fff1dc'), 0.6); cielo.groundColor.set(d.hierba[1]); polvo.color(d.lluvia ? '#dfe8ec' : d.pista === 'tierra' ? '#b08a62' : '#c9c2b4');
   document.documentElement.style.setProperty('--acento', d.acento);
   record = leer('record:' + d.id, null);
   moto.colocar(20); dibujarMenu(); dibujarMapa();
@@ -149,9 +149,14 @@ function sonar(gas) {
   au.motor.gain.setTargetAtTime(on ? 0.05 + gas * 0.06 : 0, n, 0.05); au.rg.gain.setTargetAtTime(on && moto.suelo ? Math.min(0.2, Math.abs(moto.lateral) * 0.025 + (moto.fuera ? moto.vel * 0.005 : 0)) : 0, n, 0.05);
 }
 
+// Dentro de una venta la cámara no atraviesa paredes ni techo.
+function encerrar(p) {
+  const l = moto.dentro, q = c.cerca(p.x, p.z, moto.idx), r = c.rumbo[q.idx], f = l.lado * q.lat - c.hw, a = c.relativo(l, q.idx, q.s), f2 = T.MathUtils.clamp(f, 3.9, 11.6), a2 = T.MathUtils.clamp(a, 0.5, l.largo - 0.5);
+  p.x += Math.cos(r) * l.lado * (f2 - f) + Math.sin(r) * (a2 - a); p.z += -Math.sin(r) * l.lado * (f2 - f) + Math.cos(r) * (a2 - a); p.y = Math.min(p.y, q.yPista + 2.75);
+}
 function ponerCamara(k) {
-  const v = moto.vel, ax = v > 4 ? moto.vx / v : Math.sin(moto.h), az = v > 4 ? moto.vz / v : Math.cos(moto.h), mx = ax * 0.45 + Math.sin(moto.h) * 0.55, mz = az * 0.45 + Math.cos(moto.h) * 0.55, D = 5 + v * 0.035;
-  const p = new T.Vector3(moto.x - mx * D, moto.y + 2.25, moto.z - mz * D); camara.position.lerp(p, k);
+  const v = moto.vel, ax = v > 4 ? moto.vx / v : Math.sin(moto.h), az = v > 4 ? moto.vz / v : Math.cos(moto.h), mx = ax * 0.45 + Math.sin(moto.h) * 0.55, mz = az * 0.45 + Math.cos(moto.h) * 0.55, D = moto.dentro ? 3.6 : 5 + v * 0.035;
+  const p = new T.Vector3(moto.x - mx * D, moto.y + 2.25, moto.z - mz * D); camara.position.lerp(p, k); if (moto.dentro) encerrar(camara.position);
   camara.position.y = Math.max(camara.position.y, c.suelo(camara.position.x, camara.position.z, c.cerca(camara.position.x, camara.position.z, moto.idx)) + 0.8);
   mirada.lerp(p.set(moto.x + mx * 5, moto.y + 1.1, moto.z + mz * 5), Math.min(1, k * 1.8)); camara.lookAt(mirada);
   const fov = (camara.aspect < 1 ? 76 : 60) + v * 0.38 + moto.impulso * 7; camara.fov += (fov - camara.fov) * k; camara.updateProjectionMatrix();
@@ -168,6 +173,7 @@ function simular(dt) {
   if (traza.length <= t * 10) traza.push([moto.x, moto.y, moto.z, moto.h, moto.incl].map((x) => Math.round(x * 100) / 100));
   if (moto.golpe > 5) { aviso('¡Golpe!', 'mal', 0.7); pitido(90, 0.25); } if (moto.caida > 6) for (let i = 0; i < 12; i++) polvo.echa(moto.x, moto.y, moto.z);
   if (moto.impulso > habia && moto.impulso > 0.35) { aviso('Impulso', 'bien', 0.7); pitido(760, 0.2); }
+  if (moto.premio) { moto.premio = false; aviso('¡Buen provecho! Impulso', 'bien', 1.2); pitido(980, 0.3); }
   const q = parciales.length + 1;
   if (q < 4 && moto.avance >= (c.largo * q) / 4) { parciales.push(t); const r = record?.parciales?.[q - 1]; if (r !== undefined) { const d = t - r; $('delta').textContent = signo(d); $('delta').className = d < 0 ? 'bien' : 'mal'; } pitido(880, 0.08); }
   if (moto.lejos) { moto.colocar(Math.max(0, moto.avance)); aviso('De vuelta a la pista', 'mal', 1); }
@@ -175,6 +181,13 @@ function simular(dt) {
 }
 
 const enMenu = () => fase === 'menu' || fase === 'fin' || fase === 'tabla';
+// En el suelo, cada rueda descansa sobre su propio punto: ni se hunde en bordillos ni flota en rampas.
+const EJE = 0.68, pie = { y: 0, cabeceo: 0 };
+function apoyada() {
+  if (!moto.suelo) return moto;
+  const alto = (k) => { const x = moto.x + Math.sin(moto.h) * k, z = moto.z + Math.cos(moto.h) * k; return c.suelo(x, z, c.cerca(x, z, moto.idx)); }, a = alto(EJE), b = alto(-EJE);
+  pie.y = (a + b) / 2; pie.cabeceo = -Math.atan2(a - b, EJE * 2); return { ...moto, ...pie };
+}
 let ultimo = performance.now();
 function cuadro(ahora) {
   requestAnimationFrame(cuadro); const dt = Math.min(0.1, (ahora - ultimo) / 1000); ultimo = ahora;
@@ -188,9 +201,9 @@ function cuadro(ahora) {
 
   if (fase !== 'pausa') {
     if (moto.suelo && moto.vel > 8 && Math.random() < dt * ((moto.fuera ? 40 : 0) + Math.abs(moto.lateral) * 7 + (c.def.agarre < 0.9 ? moto.vel * 0.9 : 0))) polvo.echa(moto.x - Math.sin(moto.h) * 0.8, moto.y, moto.z - Math.cos(moto.h) * 0.8);
-    polvo.paso(dt); modelo.ver(moto); if (sombra.visible) verFantasma();
+    polvo.paso(dt); modelo.ver(apoyada()); if (sombra.visible) verFantasma();
     if (enMenu()) {
-      orbita += dt * 0.16; const a = moto.h + 1.75 + Math.sin(orbita) * 0.6, D = camara.aspect < 1 ? 5.2 : 3.7;
+      orbita += dt * 0.16; const a = moto.h - 1.5 + Math.sin(orbita) * 0.6, D = camara.aspect < 1 ? 5.2 : 3.7;
       camara.position.set(moto.x + Math.sin(a) * D, moto.y + 1.15, moto.z + Math.cos(a) * D); camara.fov = 50;
       mirada.set(moto.x, moto.y + (camara.aspect < 1 ? 0.1 : 0.75), moto.z); camara.lookAt(mirada);
       // La moto queda a la derecha en horizontal y arriba en vertical: el menú ocupa el resto.
@@ -221,4 +234,4 @@ $('son').onclick = () => { sonido = !sonido; guardar('sonido', sonido); dibujarM
 document.body.classList.toggle('tactil', tactil); $('marca').textContent = NOMBRE;
 await document.fonts.load('800 40px Saira').catch(() => {});
 cargar(0); pantalla('menu'); requestAnimationFrame(cuadro);
-if (location.hash === '#prueba') window.prueba = { teclas, piloto, get c() { return c; }, get moto() { return moto; }, get fase() { return fase; }, get t() { return t; }, cargar, empezar, render, ya() { cuenta = 0.001; } };
+if (location.hash === '#prueba') window.prueba = { teclas, piloto, get c() { return c; }, get moto() { return moto; }, get fase() { return fase; }, get t() { return t; }, cargar, empezar, render, camara: ponerCamara, cam: camara, apoyada, escena, sol, ya() { cuenta = 0.001; } };

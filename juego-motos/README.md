@@ -5,6 +5,7 @@ Juego 3D de motos contra el reloj para navegador. Es una web estática: no neces
 - `js/config.js`: nombre, circuitos y textos de las vallas (patrocinadores).
 - `js/sim.js`: trazado y física.
 - `js/escena.js`, `js/moto3d.js`, `js/texturas.js`: paisaje, moto y texturas, todo generado por código.
+- `js/venta.js`: ventas en las que se puede entrar y su gente.
 - `js/panel.js`: velocímetro.
 - `js/juego.js`: controles, cámara, récords y sonido.
 

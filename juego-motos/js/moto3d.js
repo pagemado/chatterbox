@@ -1,6 +1,6 @@
-// Moto de enduro y piloto, modelados por código.
+// Scooter de aventura y piloto, modelados por código. Sin marcas ni logotipos.
 import * as T from 'three';
-import { lienzo, relieve } from './texturas.js';
+import { relieve } from './texturas.js';
 
 // Junta todas las piezas de un grupo que comparten material en una sola malla.
 export function fundir(grupo) {
@@ -15,7 +15,7 @@ export function fundir(grupo) {
 }
 
 // Forma orgánica: anillos elípticos a lo largo de una línea. puntos: [x, y, z, medio ancho, medio grueso]
-function tripa(puntos, lados = 16, pasos = 20) {
+export function tripa(puntos, lados = 16, pasos = 20) {
   const c = new T.CatmullRomCurve3(puntos.map((p) => new T.Vector3(p[0], p[1], p[2]))), pos = [], uv = [], idx = [], n = puntos.length - 1;
   const t = new T.Vector3(), s = new T.Vector3(), q = new T.Vector3(), ult = pasos + 6;
   for (let j = 0; j <= ult; j++) {
@@ -29,105 +29,119 @@ function tripa(puntos, lados = 16, pasos = 20) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 // Plástico: silueta lateral [z, y] con grosor y cantos redondeados.
-function plastico(puntos, grosor, recto) {
+function plastico(puntos, grosor, recto, bisel = 0.014, ancho) {
   const v = puntos.map((p) => new T.Vector2(...p)), f = recto ? new T.Shape(v) : new T.Shape(new T.SplineCurve([...v, v[0]]).getPoints(40));
-  const r = Math.min(0.014, grosor * 0.4), g = new T.ExtrudeGeometry(f, { depth: grosor - r * 2, bevelSize: r, bevelThickness: r, bevelSegments: 3, curveSegments: 8 });
-  g.translate(0, 0, -(grosor - r * 2) / 2); g.rotateY(-Math.PI / 2); return g;
+  const r = Math.min(bisel, grosor * 0.4), g = new T.ExtrudeGeometry(f, { depth: grosor - r * 2, bevelSize: r, bevelOffset: -r, bevelThickness: r, bevelSegments: 4, curveSegments: 8 });
+  g.translate(0, 0, -(grosor - r * 2) / 2); g.rotateY(-Math.PI / 2);
+  if (ancho) { const a = g.attributes.position; for (let i = 0; i < a.count; i++) a.setX(i, a.getX(i) * ancho(a.getZ(i), a.getY(i))); g.computeVertexNormals(); }
+  return g;
 }
+
+
+// Las siluetas están medidas en píxeles sobre una vista lateral: P las pasa a metros (z hacia delante, y hacia arriba).
+const P = (x, y) => [(x - 1000) * 0.0012, (1130 - y) * 0.0012], PP = (l) => l.map((p) => P(...p));
 
 export function crearModelo(fantasma) {
   const raiz = new T.Group(), cuerpo = new T.Group(); raiz.add(cuerpo); raiz.rotation.order = 'YXZ';
   const aire = fantasma && new T.MeshBasicMaterial({ color: '#dff3ff', transparent: true, opacity: 0.16, depthWrite: false });
   const m = (color, o = {}) => aire || new T.MeshStandardMaterial({ color, roughness: 0.6, normalScale: new T.Vector2(0.22, 0.22), ...o });
-  const lacado = (color) => aire || new T.MeshPhysicalMaterial({ color, roughness: 0.35, clearcoat: 0.9, clearcoatRoughness: 0.16 });
-  const goma = m('#17181a', { roughness: 0.92, normalMap: relieve }), metal = m('#c4c8ca', { metalness: 1, roughness: 0.28 }), fundido = m('#8b8f90', { metalness: 0.75, roughness: 0.5 }),
-    negro = m('#1b1d1f', { roughness: 0.5 }), cuero = m('#15171a', { roughness: 0.82, normalMap: relieve }), rojo = lacado('#e2401f'), blanco = lacado('#eeece4'), oro = m('#b98a32', { metalness: 0.95, roughness: 0.3 }), titanio = m('#a58f83', { metalness: 1, roughness: 0.3 }),
-    tela = m('#1d3c40', { roughness: 0.9, normalMap: relieve }), telaR = m('#cf3d20', { roughness: 0.9, normalMap: relieve }), telaB = m('#dedbd1', { roughness: 0.9, normalMap: relieve }), espejo = m('#7a2c12', { metalness: 1, roughness: 0.08 });
+  const lacado = (color, metalness = 0) => aire || new T.MeshPhysicalMaterial({ color, metalness, roughness: 0.36, clearcoat: 0.8, clearcoatRoughness: 0.18 });
+  const plata = lacado('#b4b6b8', 0.45), lima = lacado('#a9cf0c'), negro = m('#1b1d1f', { roughness: 0.55 }), mate = m('#26292b', { roughness: 0.75 }), asiento = m('#2e3032', { roughness: 0.85, normalMap: relieve }), goma = m('#141516', { roughness: 0.93 }),
+    metal = m('#c2c6c8', { metalness: 1, roughness: 0.28 }), acero = m('#9a9ea0', { metalness: 0.9, roughness: 0.4 }), fundido = m('#6f7375', { metalness: 0.6, roughness: 0.55 }), ambar = m('#e07a12', { roughness: 0.3, metalness: 0.3, emissive: '#7a3500', emissiveIntensity: 0.4 }),
+    roja = m('#c3121c', { emissive: '#ff1a14', emissiveIntensity: 0.8, roughness: 0.2 }), luz = m('#f4f8fa', { emissive: '#eef6ff', emissiveIntensity: 1.5, roughness: 0.1 }), vidrio = m('#20272b', { roughness: 0.08, metalness: 0.4 }),
+    cristal = aire || new T.MeshPhysicalMaterial({ color: '#aebcc2', transparent: true, opacity: 0.34, roughness: 0.05, side: T.DoubleSide, depthWrite: false });
   const pon = (padre, geo, mt, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new T.Mesh(geo, mt); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); padre.add(o); return o; };
   const tubo = (padre, pts, r, mt) => pon(padre, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))), pts.length * 8, r, 10), mt);
-  const ambos = (f) => { f(1); f(-1); };
-  const caja = (a, b, c) => new T.BoxGeometry(a, b, c), cil = (r, l, n = 20) => new T.CylinderGeometry(r, r, l, n).rotateZ(Math.PI / 2);
+  const recta = (padre, a, b, r, mt, r2 = r) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), l = A.distanceTo(B), o = pon(padre, new T.CylinderGeometry(r2, r, l, 18), mt); o.position.copy(A).add(B).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.sub(A).normalize()); return o; };
+  const ambos = (f) => { f(1); f(-1); }, caja = (a, b, c) => new T.BoxGeometry(a, b, c), cil = (r, l, n = 28) => new T.CylinderGeometry(r, r, l, n).rotateZ(Math.PI / 2);
+  const chapa = (pts, w, mt, bisel = 0.03, ancho) => pon(cuerpo, plastico(PP(pts), w, true, bisel, ancho), mt);
+  const V = (px, py, x) => { const [z, y] = P(px, py); return [x, y, z]; };
 
-  const rueda = (padre, y, z, disco, ancho) => {
-    const w = new T.Group(); w.position.set(0, y, z); padre.add(w);
-    const cub = new T.TorusGeometry(0.283, 0.058, 14, 48).rotateY(Math.PI / 2); cub.scale(ancho, 1, 1); pon(w, cub, goma);
-    for (let i = 0; i < 46; i++) { const a = (i / 46) * Math.PI * 2; for (const k of i % 2 ? [-0.7, 0.7] : [0, -1.25, 1.25]) { const r = 0.341 - Math.abs(k) * 0.017, b = pon(w, caja(0.027 * ancho, 0.02, 0.024), goma, k * 0.033 * ancho, Math.cos(a) * r, Math.sin(a) * r); b.rotation.x = a; b.rotation.z = -k * 0.5; } }
-    pon(w, new T.CylinderGeometry(0.236, 0.236, 0.05 * ancho, 48, 1, true).rotateZ(Math.PI / 2), oro); ambos((s) => pon(w, new T.TorusGeometry(0.234, 0.008, 8, 48).rotateY(Math.PI / 2), oro, s * 0.026 * ancho));
-    pon(w, cil(0.036, 0.15), fundido); ambos((s) => pon(w, cil(0.055, 0.012), fundido, s * 0.045));
-    for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2, s = i % 2 ? 1 : -1; tuboRecto(w, [s * 0.045, Math.cos(a) * 0.05, Math.sin(a) * 0.05], [0, Math.cos(a + (i % 4 < 2 ? 0.35 : -0.35)) * 0.235, Math.sin(a + (i % 4 < 2 ? 0.35 : -0.35)) * 0.235], 0.0022, metal); }
-    const anillo = new T.Shape(); anillo.absarc(0, 0, disco, 0, 7); const hu = new T.Path(); hu.absarc(0, 0, disco * 0.68, 0, 7, true); anillo.holes.push(hu);
-    for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283, h = new T.Path(); h.absarc(Math.cos(a) * disco * 0.84, Math.sin(a) * disco * 0.84, 0.007, 0, 7, true); anillo.holes.push(h); }
-    pon(w, new T.ExtrudeGeometry(anillo, { depth: 0.004, bevelEnabled: false, curveSegments: 28 }).rotateY(Math.PI / 2), metal, 0.066); for (let i = 0; i < 5; i++) pon(w, caja(0.005, disco * 0.72, 0.014), negro, 0.066, 0, 0, (i / 5) * Math.PI);
+  // Rueda de aleación con cinco radios dobles y disco lobulado
+  const rueda = (padre, y, z, ancho, disco) => {
+    const w = new T.Group(); w.position.set(0, y, z); padre.add(w); const R = 0.258, r = 0.176, a = ancho / 2;
+    pon(w, new T.LatheGeometry([[r, -a * 0.82], [r + 0.02, -a * 0.96], [R - 0.03, -a], [R - 0.01, -a * 0.72], [R, -a * 0.3], [R, a * 0.3], [R - 0.01, a * 0.72], [R - 0.03, a], [r + 0.02, a * 0.96], [r, a * 0.82]].map((p) => new T.Vector2(...p)), 56).rotateZ(Math.PI / 2), goma);
+    for (let i = 0; i < 38; i++) { const g = (i / 38) * Math.PI * 2; for (const k of [-1, 1]) { const t = pon(w, caja(ancho * 0.36, 0.007, 0.026), goma, k * ancho * 0.22, Math.cos(g + k * 0.04) * (R + 0.001), Math.sin(g + k * 0.04) * (R + 0.001)); t.rotation.set(g + k * 0.04, k * 0.35, 0, 'XYZ'); } }
+    pon(w, new T.LatheGeometry([[r + 0.006, -a * 0.86], [r - 0.012, -a * 0.8], [r - 0.024, -a * 0.5], [r - 0.024, a * 0.5], [r - 0.012, a * 0.8], [r + 0.006, a * 0.86]].map((p) => new T.Vector2(...p)), 56).rotateZ(Math.PI / 2), lima).material.side = T.DoubleSide;
+    pon(w, cil(0.036, 0.09), lima);
+    for (let i = 0; i < 5; i++) for (const k of [-1, 1]) { const b = new T.Group(); b.rotation.x = (i / 5) * Math.PI * 2; const o = new T.Mesh(new T.CylinderGeometry(0.011, 0.016, 0.14, 8).scale(1.5, 1, 0.8), lima); o.position.set(0, 0.092, k * 0.021); o.rotation.x = k * 0.16; b.add(o); b.updateMatrixWorld(true); o.applyMatrix4(b.matrix); w.add(o); }
+    const f = new T.Shape(); for (let i = 0; i <= 96; i++) { const g = (i / 96) * Math.PI * 2, d = disco + Math.sin(g * 12) * 0.004; f[i ? 'lineTo' : 'moveTo'](Math.cos(g) * d, Math.sin(g) * d); } const h = new T.Path(); h.absarc(0, 0, disco * 0.6, 0, 7, true); f.holes.push(h);
+    for (let i = 0; i < 24; i++) { const g = (i / 24) * 6.283, q = new T.Path(), d = disco * (i % 2 ? 0.74 : 0.88); q.absarc(Math.cos(g) * d, Math.sin(g) * d, 0.005, 0, 7, true); f.holes.push(q); }
+    pon(w, new T.ExtrudeGeometry(f, { depth: 0.004, bevelEnabled: false, curveSegments: 20 }).rotateY(Math.PI / 2), metal, -0.058); for (let i = 0; i < 5; i++) pon(w, caja(0.006, disco * 1.25, 0.013), negro, -0.055, 0, 0, (i / 5) * Math.PI);
     return fundir(w);
   };
-  function tuboRecto(padre, a, b, r, mt) { const A = new T.Vector3(...a), B = new T.Vector3(...b), l = A.distanceTo(B), o = pon(padre, new T.CylinderGeometry(r, r, l, r > 0.01 ? 16 : 4), mt); o.position.copy(A).add(B).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.sub(A).normalize()); return o; }
+  const [zt, yt] = P(430, 915), trasera = rueda(cuerpo, yt, zt, 0.13, 0.098);
 
-  // Chasis, motor y transmisión
-  const trasera = rueda(cuerpo, 0.35, -0.72, 0.11, 1.15);
-  ambos((s) => { pon(cuerpo, plastico([[-0.8, 0.33], [-0.8, 0.385], [-0.3, 0.47], [-0.02, 0.5], [-0.02, 0.4], [-0.3, 0.385]], 0.034), fundido, s * 0.1); pon(cuerpo, cil(0.022, 0.03), metal, s * 0.125, 0.35, -0.72); });
-  ambos((s) => { tubo(cuerpo, [[s * 0.03, 1.0, 0.36], [s * 0.11, 0.84, 0.16], [s * 0.12, 0.7, -0.1], [s * 0.1, 0.42, -0.08]], 0.021, rojo); tubo(cuerpo, [[s * 0.02, 0.95, 0.38], [s * 0.06, 0.6, 0.36], [s * 0.1, 0.33, 0.24], [s * 0.1, 0.29, 0], [s * 0.1, 0.42, -0.08]], 0.017, rojo); tubo(cuerpo, [[s * 0.11, 0.74, -0.06], [s * 0.09, 0.84, -0.4], [s * 0.06, 0.88, -0.68]], 0.013, rojo); });
-  pon(cuerpo, tripa([[0, 0.42, -0.1, 0.1, 0.09], [0, 0.42, 0.04, 0.125, 0.13], [0, 0.42, 0.2, 0.11, 0.1]]), fundido);
-  ambos((s) => { pon(cuerpo, cil(0.092, 0.03, 30), fundido, s * 0.13, 0.42, 0.05); pon(cuerpo, cil(0.07, 0.012, 30), titanio, s * 0.148, 0.42, 0.05); for (let i = 0; i < 6; i++) pon(cuerpo, cil(0.008, 0.012, 6), metal, s * 0.148, 0.42 + Math.cos(i * 1.047) * 0.081, 0.05 + Math.sin(i * 1.047) * 0.081); });
-  for (let i = 0; i < 7; i++) pon(cuerpo, caja(0.17, 0.008, 0.17), fundido, 0, 0.53 + i * 0.022, 0.12 + i * 0.005, -0.2); pon(cuerpo, caja(0.12, 0.2, 0.12), fundido, 0, 0.6, 0.135, -0.2); pon(cuerpo, caja(0.15, 0.06, 0.15), negro, 0, 0.72, 0.155, -0.2);
-  pon(cuerpo, plastico([[0.34, 0.34], [0.2, 0.25], [-0.02, 0.25], [-0.04, 0.27], [0.18, 0.28], [0.32, 0.37]], 0.2, true), negro);
-  for (const y of [0.027, -0.03]) tuboRecto(cuerpo, [-0.1, 0.35 + y * 2.6, -0.72], [-0.1, 0.43 + y, -0.02], 0.007, negro); pon(cuerpo, cil(0.082, 0.007, 36), oro, -0.1, 0.35, -0.72);
-  tubo(cuerpo, [[0.03, 0.66, 0.24], [0.07, 0.56, 0.36], [0.13, 0.42, 0.3], [0.15, 0.5, 0.08], [0.15, 0.66, -0.2], [0.15, 0.73, -0.36]], 0.021, titanio);
-  pon(cuerpo, tripa([[0.155, 0.73, -0.36, 0.04, 0.045], [0.16, 0.77, -0.5, 0.055, 0.066], [0.155, 0.82, -0.74, 0.05, 0.06]]), titanio); tuboRecto(cuerpo, [0.155, 0.82, -0.74], [0.153, 0.832, -0.8], 0.026, negro); pon(cuerpo, tripa([[0.158, 0.805, -0.68, 0.055, 0.065], [0.156, 0.822, -0.755, 0.053, 0.063]], 16, 4), negro);
-  tuboRecto(cuerpo, [0, 0.72, -0.2], [0, 0.45, -0.27], 0.018, metal); for (let i = 0; i < 9; i++) pon(cuerpo, new T.TorusGeometry(0.037, 0.0065, 8, 18).rotateX(Math.PI / 2), blanco, 0, 0.48 + i * 0.025, -0.263 + i * 0.006, 0.24);
-  ambos((s) => { pon(cuerpo, caja(0.09, 0.014, 0.05), metal, s * 0.17, 0.37, -0.04); tuboRecto(cuerpo, [s * 0.14, 0.38, 0], [s * 0.15, 0.37, 0.16], 0.007, metal); });
+  // Motor, basculante y escape
+  chapa([[650, 725], [800, 715], [845, 960], [760, 1000], [650, 975], [610, 900]], 0.25, fundido); chapa([[520, 700], [690, 725], [700, 870], [560, 960], [420, 965], [400, 890], [560, 850]], 0.07, negro).position.x = 0.12;
+  pon(cuerpo, plastico(PP([[680, 835], [800, 835], [835, 905], [800, 970], [690, 965], [665, 905]]), 0.02, true, 0.006), mate, -0.135); for (let i = 0; i < 7; i++) pon(cuerpo, caja(0.014, 0.008, 0.14), negro, -0.15, P(0, 850 + i * 17)[1], P(752, 0)[0]);
+  pon(cuerpo, plastico(PP([[385, 860], [450, 880], [500, 940], [560, 975], [545, 1000], [430, 985], [370, 930]]), 0.03, true, 0.008), acero, -0.095); pon(cuerpo, cil(0.022, 0.03), metal, -0.115, yt, zt);
+  tubo(cuerpo, [V(880, 950, -0.05), V(790, 1012, -0.1), V(680, 1012, -0.13), V(610, 975, -0.15), V(560, 930, -0.17)], 0.018, negro);
+  pon(cuerpo, tripa([[...V(560, 935, -0.175), 0.045, 0.06], [...V(500, 880, -0.185), 0.056, 0.08], [...V(400, 775, -0.195), 0.058, 0.09], [...V(345, 715, -0.2), 0.055, 0.086]], 18, 14), acero); pon(cuerpo, tripa([[...V(365, 737, -0.2), 0.058, 0.09], [...V(318, 690, -0.203), 0.05, 0.072], [...V(300, 672, -0.204), 0.034, 0.05]], 18, 8), negro);
+  pon(cuerpo, plastico(PP([[440, 700], [545, 760], [620, 960], [560, 985], [470, 940], [520, 880], [430, 770]]), 0.016, true, 0.005), negro, -0.245);
+  ambos((s) => { recta(cuerpo, V(445, 590, s * 0.115), V(425, 760, s * 0.115), 0.012, metal); for (let i = 0; i < 10; i++) pon(cuerpo, new T.TorusGeometry(0.03, 0.006, 8, 18).rotateX(Math.PI / 2), negro, s * 0.115, P(0, 608 + i * 12)[1], P(443 - i * 1.3, 0)[0]); recta(cuerpo, V(408, 590, s * 0.13), V(396, 655, s * 0.13), 0.02, ambar); });
 
-  // Plásticos
-  pon(cuerpo, tripa([[0, 0.93, 0.34, 0.06, 0.05], [0, 0.93, 0.22, 0.125, 0.1], [0, 0.9, 0.06, 0.115, 0.085], [0, 0.87, -0.06, 0.085, 0.06]]), rojo); pon(cuerpo, cil(0.03, 0.02), negro, 0, 1.03, 0.2, 0, 0, Math.PI / 2);
+  // Carrocería: de dentro afuera
+  const fino = (z) => 0.62 + 0.38 * T.MathUtils.smoothstep(z, -0.75, -0.25);
+  chapa([[760, 690], [905, 655], [1010, 628], [1060, 640], [1140, 590], [1225, 540], [1300, 585], [1440, 645], [1400, 690], [1380, 760], [1340, 900], [1275, 992], [930, 995], [870, 935], [800, 830]], 0.31, negro);
+  chapa([[930, 750], [1100, 722], [1285, 768], [1250, 872], [1010, 862], [970, 832]], 0.335, mate, 0.012);
+  chapa([[1278, 632], [1330, 634], [1425, 650], [1442, 722], [1408, 820], [1345, 942], [1272, 990], [1040, 962], [935, 928], [1015, 916], [1228, 938], [1285, 905], [1368, 742]], 0.335, plata, 0.018);
+  chapa([[758, 702], [912, 748], [930, 788], [872, 786], [948, 932], [888, 912], [780, 812]], 0.34, plata, 0.014);
+  chapa([[480, 562], [620, 520], [800, 556], [915, 640], [810, 690], [690, 692], [620, 640]], 0.33, plata, 0.03, fino);
+  chapa([[325, 425], [420, 425], [600, 495], [600, 535], [480, 558], [375, 520]], 0.27, negro, 0.025, fino); chapa([[368, 475], [520, 510], [480, 530], [410, 518]], 0.282, acero, 0.008, fino);
+  chapa([[305, 385], [330, 370], [580, 394], [640, 425], [720, 458], [820, 468], [925, 460], [985, 505], [1036, 590], [1010, 628], [930, 606], [850, 560], [720, 520], [625, 502], [560, 452], [400, 412]], 0.3, asiento, 0.045, (z) => 0.66 + 0.34 * T.MathUtils.smoothstep(z, -0.8, -0.3) - 0.2 * T.MathUtils.smoothstep(z, -0.12, 0.05));
+  ambos((s) => tubo(cuerpo, [V(250, 368, s * 0.07), V(330, 385, s * 0.12), V(440, 425, s * 0.15), V(540, 455, s * 0.16), V(572, 485, s * 0.155), V(500, 480, s * 0.15)], 0.014, plata));
+  chapa([[283, 420], [328, 428], [352, 498], [318, 486]], 0.17, roja, 0.01);
+  chapa([[410, 512], [158, 562], [158, 578], [232, 580], [198, 650], [130, 812], [150, 800], [248, 650], [268, 582], [420, 545]], 0.09, negro, 0.006); const matri = pon(cuerpo, caja(0.19, 0.13, 0.006), m('#eceae2', { roughness: 0.4 }), ...V(168, 690, 0)); matri.rotation.x = -0.4;
+
+  // Frontal, faros, pico y pantalla
+  const morro = (z) => 1 - 0.5 * T.MathUtils.smoothstep(z, 0.3, 0.72);
+  chapa([[1142, 335], [1215, 290], [1340, 300], [1450, 378], [1560, 468], [1584, 525], [1510, 606], [1420, 572], [1290, 500], [1200, 440], [1146, 405]], 0.44, plata, 0.055, morro);
+  chapa([[1146, 400], [1200, 438], [1290, 498], [1420, 570], [1508, 606], [1440, 655], [1300, 588], [1215, 545]], 0.37, negro, 0.03, morro); chapa([[1135, 345], [1180, 318], [1205, 345], [1170, 400], [1150, 400]], 0.36, negro, 0.02);
+  chapa([[1500, 575], [1560, 556], [1612, 572], [1604, 582], [1530, 592]], 0.2, negro, 0.006);
+  ambos((s) => { pon(cuerpo, plastico(PP([[1470, 450], [1545, 462], [1592, 520], [1560, 545], [1505, 528]]), 0.05, true, 0.012), vidrio, s * 0.098, 0, 0, 0, -s * 0.34); pon(cuerpo, plastico(PP([[1496, 462], [1508, 462], [1535, 524], [1565, 522], [1562, 532], [1524, 534]]), 0.012, true, 0.003), luz, s * 0.124, 0, 0.012, 0, -s * 0.34); pon(cuerpo, cil(0.05, 0.02), metal, s * 0.195, ...P(1308, 508).reverse()); pon(cuerpo, cil(0.04, 0.026), negro, s * 0.197, ...P(1308, 508).reverse()); });
+  const pan = new T.PlaneGeometry(1, 1, 14, 12), pv = pan.attributes.position; for (let i = 0; i < pv.count; i++) { const u = pv.getX(i) * 2, v = pv.getY(i) + 0.5, [z, y] = P(1572 - 222 * v - 30 * v * (1 - v), 440 - 335 * v); pv.setXYZ(i, u * (0.14 + 0.05 * Math.sin(v * 2.6)) * (1 - 0.25 * Math.max(0, v - 0.75) * 4 * Math.abs(u)), y, z - u * u * 0.085); } pan.computeVertexNormals(); const pant = pon(cuerpo, pan, cristal);
+  chapa([[1352, 208], [1400, 240], [1490, 385], [1470, 392], [1400, 320], [1378, 330], [1385, 262]], 0.15, negro, 0.008);
+
+  // Cofre trasero
+  chapa([[115, 345], [300, 340], [304, 362], [420, 410], [390, 420], [280, 388], [140, 368]], 0.15, acero, 0.01);
+  const C = (pts, w, mt, b) => chapa(pts, w, mt, b, (z) => 0.86 + 0.14 * T.MathUtils.smoothstep(z, -1.2, -1.02)); C([[0, 205], [330, 222], [326, 275], [304, 338], [270, 345], [90, 325], [40, 295], [8, 250]], 0.42, mate, 0.045); C([[2, 205], [8, 160], [32, 108], [80, 90], [262, 84], [306, 104], [328, 150], [333, 218]], 0.42, negro, 0.05); C([[10, 158], [36, 112], [82, 94], [255, 88], [284, 100], [205, 205], [110, 180]], 0.428, acero, 0.04); C([[0, 198], [336, 214], [336, 226], [0, 210]], 0.436, negro, 0.006);
+
+  // Filetes lima sobre los paneles
+  const filete = (pts, x) => ambos((s) => { const c = new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...V(...p, s * x))), false, 'catmullrom', 0.1); pon(cuerpo, new T.TubeGeometry(c, 30, 0.0048, 6), lima); });
+  filete([[805, 690], [930, 726], [1010, 720], [1090, 707]], 0.158); filete([[1355, 672], [1392, 710], [1390, 765], [1350, 840], [1318, 868]], 0.17); filete([[640, 594], [690, 640], [735, 668], [775, 674]], 0.163); filete([[1215, 432], [1262, 438], [1285, 462]], 0.217); fundir(cuerpo); if (!aire) for (const o of cuerpo.children) if (o.material === cristal) o.castShadow = false; void pant;
+
+  // Dirección: manillar, espejos, horquilla, guardabarros y rueda
+  const [zd, yd] = P(1330, 420), dir = new T.Group(); dir.position.set(0, yd, zd); cuerpo.add(dir); const D = (px, py, x) => { const v = V(px, py, x); return [v[0], v[1] - yd, v[2] - zd]; };
+  tubo(dir, [D(1140, 246, -0.34), D(1160, 243, -0.22), D(1225, 285, -0.09), D(1235, 292, 0), D(1225, 285, 0.09), D(1160, 243, 0.22), D(1140, 246, 0.34)], 0.011, negro);
   ambos((s) => {
-    const a = pon(cuerpo, plastico([[0.5, 0.93], [0.36, 1.0], [0.12, 0.97], [0.0, 0.84], [0.14, 0.73], [0.3, 0.64], [0.4, 0.7]], 0.02), rojo, s * 0.155, 0, 0); a.rotation.y = s * 0.12;
-    const b = pon(cuerpo, plastico([[0.43, 0.88], [0.3, 0.93], [0.15, 0.84], [0.27, 0.74]], 0.01), blanco, s * 0.172, 0, 0); b.rotation.y = s * 0.12;
-    const d = pon(cuerpo, plastico([[-0.08, 0.84], [-0.3, 0.88], [-0.66, 0.93], [-0.62, 0.85], [-0.36, 0.7], [-0.14, 0.68]], 0.016), blanco, s * 0.12, 0, 0); d.rotation.y = s * -0.03;
-    for (let i = 0; i < 6; i++) pon(cuerpo, caja(0.012, 0.016, 0.1), negro, s * 0.125, 0.68 + i * 0.04, 0.3, 0.35);
+    recta(dir, D(1138, 246, s * 0.25), D(1134, 246, s * 0.37), 0.018, goma); pon(dir, caja(0.05, 0.035, 0.04), negro, ...D(1150, 242, s * 0.22)); tubo(dir, [D(1168, 240, s * 0.2), D(1180, 232, s * 0.28), D(1172, 238, s * 0.35)], 0.006, acero);
+    tubo(dir, [D(1180, 235, s * 0.21), D(1172, 180, s * 0.25), D(1140, 120, s * 0.31)], 0.006, negro); const e = pon(dir, tripa([[...D(1152, 118, s * 0.3), 0.02, 0.01], [...D(1136, 92, s * 0.33), 0.062, 0.016], [...D(1115, 50, s * 0.34), 0.07, 0.014], [...D(1100, 20, s * 0.33), 0.035, 0.008]], 18, 14), negro); void e;
+    recta(dir, D(1440, 690, s * 0.085), D(1478, 765, s * 0.085), 0.017, negro); recta(dir, D(1468, 745, s * 0.085), D(1578, 975, s * 0.085), 0.023, acero); pon(dir, cil(0.02, 0.03), metal, ...D(1562, 905, s * 0.085));
+    pon(dir, plastico(PP([[1452, 712], [1560, 760], [1570, 850], [1550, 870], [1520, 800]]).map(([z, y]) => [z - zd, y - yd]), 0.012, true, 0.004), plata, s * 0.082); pon(dir, caja(0.008, 0.07, 0.02), ambar, ...D(1511, 786, s * 0.112)).rotation.x = -0.45;
   });
-  pon(cuerpo, tripa([[0, 0.97, 0.16, 0.055, 0.03], [0, 0.955, -0.02, 0.085, 0.045], [0, 0.94, -0.25, 0.105, 0.045], [0, 0.97, -0.5, 0.09, 0.035], [0, 0.98, -0.62, 0.06, 0.02]]), cuero);
-  pon(cuerpo, tripa([[0, 0.94, -0.48, 0.1, 0.016], [0, 0.965, -0.7, 0.095, 0.014], [0, 0.985, -0.9, 0.08, 0.011], [0, 0.98, -1.03, 0.055, 0.008]]), rojo);
-  pon(cuerpo, caja(0.08, 0.022, 0.02), m('#d5150c', { emissive: '#ff1a0a', emissiveIntensity: 1.4 }), 0, 0.955, -1.0);
-  const dorsal = aire || new T.MeshStandardMaterial({ roughness: 0.4, map: lienzo(128, 128, (g) => { g.fillStyle = '#f4f2ea'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#16191a'; g.font = '800 120px Saira,sans-serif'; g.textAlign = 'center'; g.fillText('11', 64, 106); }) });
-  ambos((s) => pon(cuerpo, new T.PlaneGeometry(0.17, 0.13), dorsal, s * 0.137, 0.81, -0.33, 0, s * (Math.PI / 2 - 0.03), 0));
-  fundir(cuerpo);
+  pon(dir, tripa([[...D(1415, 745, 0), 0.07, 0.01], [...D(1470, 695, 0), 0.085, 0.022], [...D(1550, 678, 0), 0.085, 0.024], [...D(1630, 690, 0), 0.075, 0.016], [...D(1680, 714, 0), 0.05, 0.006]]), plata); pon(dir, caja(0.03, 0.06, 0.05), negro, ...D(1478, 890, -0.07));
+  fundir(dir); const delantera = rueda(dir, P(0, 905)[1] - yd, P(1562, 0)[0] - zd, 0.11, 0.108);
 
-  // Dirección: horquilla, manillar, guardabarros y faro
-  const dir = new T.Group(); dir.position.set(0, 1, 0.4); cuerpo.add(dir);
-  ambos((s) => {
-    tuboRecto(dir, [s * 0.095, 0.07, -0.02], [s * 0.095, -0.34, 0.16], 0.027, oro); tuboRecto(dir, [s * 0.095, -0.3, 0.145], [s * 0.095, -0.66, 0.31], 0.021, metal); pon(dir, plastico([[0.37, -0.69], [0.28, -0.69], [0.14, -0.38], [0.22, -0.36]], 0.03), blanco, s * 0.105);
-    tuboRecto(dir, [s * 0.26, 0.175, -0.07], [s * 0.38, 0.17, -0.1], 0.017, goma); tubo(dir, [[s * 0.25, 0.18, -0.06], [s * 0.3, 0.17, -0.01], [s * 0.38, 0.16, -0.03]], 0.005, metal);
-    pon(dir, tripa([[s * 0.25, 0.17, 0.01, 0.035, 0.008], [s * 0.34, 0.17, 0.03, 0.05, 0.008], [s * 0.41, 0.165, -0.04, 0.03, 0.008]].map((p) => [p[0], p[1], p[2], p[4] * 1.5, p[3]]), 10, 10), rojo);
-  });
-  tubo(dir, [[-0.38, 0.17, -0.1], [-0.2, 0.18, -0.05], [-0.1, 0.11, 0], [0.1, 0.11, 0], [0.2, 0.18, -0.05], [0.38, 0.17, -0.1]], 0.012, negro); for (const [y, z] of [[0.07, 0], [-0.12, 0.07]]) pon(dir, caja(0.25, 0.03, 0.07), negro, 0, y, z, 0.4);
-  pon(dir, tripa([[0, -0.2, -0.16, 0.05, 0.008], [0, -0.15, 0.08, 0.09, 0.018], [0, -0.17, 0.34, 0.085, 0.016], [0, -0.27, 0.6, 0.055, 0.01]]), rojo);
-  pon(dir, plastico([[0.07, 0.13], [0.15, 0.06], [0.2, -0.1], [0.12, -0.13], [0.05, 0]], 0.2), blanco); const faro = pon(dir, new T.SphereGeometry(0.06, 20, 14), m('#fff', { emissive: '#fff3cf', emissiveIntensity: 1.6, roughness: 0.1 }), 0, -0.02, 0.165); faro.scale.set(1.15, 0.85, 0.5);
-  tubo(dir, [[0.1, 0.14, 0], [0.16, 0, 0.16], [0.13, -0.35, 0.22], [0.11, -0.6, 0.3]], 0.005, negro); pon(dir, caja(0.03, 0.09, 0.05), negro, 0.075, -0.56, 0.2);
-  fundir(dir); const delantera = rueda(dir, -0.65, 0.34, 0.135, 0.92);
-
-  // Piloto
+  // Piloto: ropa de calle, chaqueta de protección y casco integral
   const p = new T.Group(); cuerpo.add(p);
-  pon(p, tripa([[0, 1.02, -0.3, 0.14, 0.12], [0, 1.16, -0.24, 0.135, 0.105], [0, 1.34, -0.1, 0.165, 0.115], [0, 1.47, 0.02, 0.17, 0.1], [0, 1.55, 0.08, 0.07, 0.065]], 22, 26), telaR);
-  pon(p, tripa([[0, 1.3, -0.19, 0.11, 0.03], [0, 1.42, -0.1, 0.12, 0.035], [0, 1.5, -0.01, 0.09, 0.025]]), negro); pon(p, tripa([[0, 1.03, -0.3, 0.147, 0.127], [0, 1.09, -0.275, 0.14, 0.118]], 20, 4), negro);
+  const chaq = m('#2c3134', { roughness: 0.85, normalMap: relieve }), vaq = m('#35506f', { roughness: 0.95, normalMap: relieve }), guante = m('#17191a', { roughness: 0.8 }), bota = m('#dcdad2', { roughness: 0.7 }), limaT = m('#a9cf0c', { roughness: 0.8 }), casc = lacado('#d9dbdc', 0.1), visor = m('#101418', { roughness: 0.06, metalness: 0.7 });
+  const G = (pts, mt, l, n) => pon(p, tripa(pts, l, n), mt);
+  G([[0, 0.83, -0.25, 0.165, 0.13], [0, 0.95, -0.25, 0.15, 0.115], [0, 1.15, -0.2, 0.18, 0.12], [0, 1.3, -0.13, 0.185, 0.105], [0, 1.39, -0.1, 0.075, 0.07]], chaq, 24, 26); G([[0, 1.1, -0.215, 0.1735, 0.1225], [0, 1.15, -0.2, 0.183, 0.1235]], limaT, 24, 5); G([[0, 0.8, -0.25, 0.168, 0.13], [0, 0.86, -0.25, 0.166, 0.13]], vaq, 22, 5);
   ambos((s) => {
-    pon(p, tripa([[s * 0.08, 1.02, -0.27, 0.085, 0.095], [s * 0.15, 0.98, -0.06, 0.082, 0.088], [s * 0.19, 0.9, 0.15, 0.06, 0.066]]), tela); pon(p, tripa([[s * 0.19, 0.91, 0.14, 0.062, 0.068], [s * 0.185, 0.75, 0.07, 0.066, 0.07], [s * 0.17, 0.55, -0.05, 0.05, 0.054]]), tela);
-    pon(p, tripa([[s * 0.197, 0.95, 0.17, 0.05, 0.03], [s * 0.2, 0.87, 0.19, 0.055, 0.036], [s * 0.19, 0.78, 0.13, 0.04, 0.025]]), telaB);
-    pon(p, tripa([[s * 0.178, 0.68, 0.03, 0.064, 0.07], [s * 0.172, 0.5, -0.06, 0.053, 0.06], [s * 0.17, 0.42, -0.06, 0.05, 0.06]]), blanco); pon(p, tripa([[s * 0.17, 0.43, -0.1, 0.047, 0.042], [s * 0.172, 0.425, 0.02, 0.05, 0.04], [s * 0.172, 0.41, 0.13, 0.04, 0.026]]), negro); for (const y of [0.5, 0.57, 0.64]) pon(p, caja(0.014, 0.022, 0.07), negro, s * 0.235, y, -0.02 + (y - 0.5) * 0.4);
-    pon(p, tripa([[s * 0.15, 1.46, 0.02, 0.075, 0.075], [s * 0.27, 1.36, 0.06, 0.06, 0.06], [s * 0.37, 1.25, 0.14, 0.048, 0.05]]), telaR); pon(p, tripa([[s * 0.37, 1.255, 0.13, 0.05, 0.05], [s * 0.36, 1.21, 0.22, 0.043, 0.043], [s * 0.34, 1.18, 0.3, 0.031, 0.031]]), telaB);
-    pon(p, tripa([[s * 0.34, 1.185, 0.28, 0.034, 0.03], [s * 0.335, 1.185, 0.34, 0.046, 0.034], [s * 0.33, 1.165, 0.365, 0.04, 0.03]], 12, 8), negro);
+    G([[s * 0.09, 0.84, -0.22, 0.09, 0.1], [s * 0.15, 0.86, 0, 0.085, 0.088], [s * 0.19, 0.82, 0.19, 0.063, 0.068]], vaq); G([[s * 0.19, 0.83, 0.18, 0.064, 0.068], [s * 0.2, 0.66, 0.21, 0.06, 0.063], [s * 0.205, 0.44, 0.19, 0.052, 0.056]], vaq);
+    G([[s * 0.205, 0.47, 0.18, 0.046, 0.05], [s * 0.205, 0.4, 0.18, 0.045, 0.05]], bota, 14, 6); G([[s * 0.205, 0.385, 0.14, 0.042, 0.036], [s * 0.208, 0.385, 0.24, 0.048, 0.036], [s * 0.21, 0.372, 0.35, 0.04, 0.025]], bota); pon(p, caja(0.088, 0.018, 0.27), guante, s * 0.207, 0.35, 0.24);
+    G([[s * 0.16, 1.3, -0.13, 0.075, 0.08], [s * 0.26, 1.18, -0.08, 0.063, 0.065], [s * 0.315, 1.07, 0.0, 0.053, 0.055]], chaq); G([[s * 0.315, 1.075, -0.01, 0.054, 0.056], [s * 0.315, 1.065, 0.08, 0.046, 0.046], [s * 0.31, 1.075, 0.13, 0.036, 0.036]], chaq); G([[s * 0.243, 1.2, -0.09, 0.0665, 0.0685], [s * 0.26, 1.18, -0.08, 0.0655, 0.0675]], limaT, 16, 4);
+    G([[s * 0.31, 1.075, 0.115, 0.037, 0.034], [s * 0.308, 1.08, 0.165, 0.047, 0.036], [s * 0.305, 1.062, 0.195, 0.042, 0.03]], guante, 14, 8);
   });
-  const cabeza = new T.Group(); cabeza.position.set(0, 1.68, 0.13); p.add(cabeza);
-  const ESC = (o, x, y, z) => o.scale.set(x, y, z);
-  ESC(pon(cabeza, new T.SphereGeometry(0.15, 36, 26), blanco), 0.9, 1, 1.08); ESC(pon(cabeza, new T.SphereGeometry(0.1535, 36, 26, 0, 6.3, 0, 0.8), rojo), 0.9, 1, 1.08);
-  // Mentonera: arco ancho que envuelve la cara
-  pon(cabeza, new T.TubeGeometry(new T.CatmullRomCurve3([[-0.118, -0.06, 0.02], [-0.11, -0.082, 0.085], [-0.055, -0.092, 0.135], [0.055, -0.092, 0.135], [0.11, -0.082, 0.085], [0.118, -0.06, 0.02]].map((v) => new T.Vector3(...v))), 30, 0.036, 12), blanco);
-  for (const x of [-0.03, 0, 0.03]) pon(cabeza, caja(0.016, 0.03, 0.012), negro, x, -0.092, 0.168);
-  ESC(pon(cabeza, new T.SphereGeometry(0.13, 30, 20), negro, 0, 0.0, 0.05), 0.98, 0.66, 0.98); ESC(pon(cabeza, new T.SphereGeometry(0.125, 30, 20), espejo, 0, 0.004, 0.06), 0.9, 0.52, 0.99);
-  ESC(pon(cabeza, new T.TorusGeometry(0.147, 0.012, 8, 40).rotateX(Math.PI / 2), negro, 0, 0.008, -0.004), 0.93, 1.9, 1.09);
-  pon(cabeza, tripa([[0, 0.118, 0.06, 0.1, 0.014], [0, 0.118, 0.14, 0.1, 0.009], [0, 0.095, 0.225, 0.08, 0.006]]), rojo); fundir(cabeza); fundir(p);
+  const cabeza = new T.Group(); cabeza.position.set(0, 1.53, -0.06); p.add(cabeza);
+  const K = (geo, mt, x, y, z, a, b, c) => { const o = pon(cabeza, geo, mt, x, y, z); o.scale.set(a, b, c); };
+  K(new T.SphereGeometry(0.145, 36, 28), casc, 0, 0, 0, 0.9, 1.02, 1.08); K(new T.SphereGeometry(0.13, 32, 22), casc, 0, -0.06, 0.03, 0.9, 0.78, 1.08); K(new T.SphereGeometry(0.1465, 40, 18, Math.PI * 0.08, Math.PI * 0.84, 1.12, 0.62), visor, 0, 0.005, 0.006, 0.92, 1.02, 1.09);
+  K(new T.TorusGeometry(0.1455, 0.006, 8, 48, Math.PI).rotateY(Math.PI / 2), limaT, 0, 0.003, 0, 1, 1.02, 1.08); pon(cabeza, caja(0.07, 0.014, 0.01), negro, 0, -0.1, 0.153); pon(cabeza, new T.CylinderGeometry(0.095, 0.085, 0.05, 24), negro, 0, -0.135, 0.0); fundir(cabeza); fundir(p);
 
   raiz.ver = (e) => {
-    raiz.position.set(e.x, e.y, e.z); raiz.rotation.y = e.h; raiz.rotation.x = e.cabeceo ?? 0; cuerpo.rotation.z = e.incl;
-    trasera.rotation.x = delantera.rotation.x = e.rueda ?? 0; dir.rotation.y = e.manillar ?? 0; p.position.x = -e.incl * 0.1; p.rotation.z = e.incl * 0.1; cabeza.rotation.z = -e.incl * 0.55; cabeza.rotation.y = -e.incl * 0.35;
+    raiz.position.set(e.x, e.y, e.z); raiz.rotation.y = e.h; raiz.rotation.x = e.cabeceo ?? 0; cuerpo.rotation.z = e.incl; cuerpo.position.y = Math.abs(Math.sin(e.incl)) * 0.05 + 0.012;
+    trasera.rotation.x = delantera.rotation.x = e.rueda ?? 0; dir.rotation.y = e.manillar ?? 0; p.position.x = -e.incl * 0.08; p.rotation.z = e.incl * 0.1; cabeza.rotation.z = -e.incl * 0.55; cabeza.rotation.y = -e.incl * 0.35;
   };
   return raiz;
 }

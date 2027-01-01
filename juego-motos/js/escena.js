@@ -2,8 +2,9 @@
 import * as T from 'three';
 import { NOMBRE, PATROCINADORES } from './config.js';
 import { azar } from './sim.js';
-import { lienzo, ruido, relieve, ondas, pista, hojas, fachada, encalado, tejas, corteza } from './texturas.js';
+import { lienzo, ruido, relieve, ondas, pista, hojas, fachada, encalado, losas, tejas, corteza } from './texturas.js';
 import { fundir } from './moto3d.js';
+import { crearVenta } from './venta.js';
 export { crearModelo } from './moto3d.js';
 
 const mat = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.8, ...o });
@@ -125,6 +126,7 @@ function pueblo(g, c) {
     pon(new T.BoxGeometry(0.7, 1.2, 0.7), cal, k.w * 0.28, cima - 0.1, -1.4);
   };
   c.casas.forEach(casa);
+  if (!c.def.pueblo) { fundir(V); g.add(V); return; }
   // Iglesia, detrás de la primera fila
   const i = Math.round(c.N * 0.055), r = c.rumbo[i], lat = c.hw + 20, M = new T.Matrix4().makeRotationY(r).setPosition(c.p[i].x - Math.cos(r) * lat, c.p[i].y, c.p[i].z + Math.sin(r) * lat), pon = (geo, m, y) => V.add(new T.Mesh(geo.translate(0, y, 0).applyMatrix4(M), m)), oscuro = mat('#1d1b1a');
   pon(new T.BoxGeometry(5, 20, 5), cal, 6); pon(new T.BoxGeometry(5.5, 0.4, 5.5), barro, 11.5); pon(new T.BoxGeometry(4.4, 4.4, 4.4), cal, 13.9); pon(new T.BoxGeometry(1.5, 2.8, 4.46), oscuro, 13.8); pon(new T.BoxGeometry(4.46, 2.8, 1.5), oscuro, 13.8); pon(new T.BoxGeometry(5, 0.35, 5), barro, 16.2); pon(new T.ConeGeometry(3.3, 4, 4).rotateY(Math.PI / 4), teja, 18.3); pon(new T.CylinderGeometry(0.05, 0.05, 1.6), hierro, 21);
@@ -150,8 +152,8 @@ export function crearMundo(c, tactil) {
   recibe(perfil(c, [[-hw - 6, -1.15], [-hw - 1.6, -0.06], [-hw, 0.012]], null, 3), arcen); recibe(perfil(c, [[hw, 0.012], [hw + 1.6, -0.06], [hw + 6, -1.15]], null, 3), arcen);
 
   // Aceras, quitamiedos (o cerca de madera en tierra) y sus postes
-  const acera = mat('#a9a49a', { normalMap: relieve, normalScale: new T.Vector2(0.25, 0.25) }), chapa = mat('#aab0b3', { metalness: 0.85, roughness: 0.42, side: T.DoubleSide, normalMap: relieve, normalScale: new T.Vector2(0.15, 0.15) }), palo = mat('#8a6a4c', { map: corteza(), roughness: 1, side: T.DoubleSide });
-  if (c.casas.length) { recibe(perfil(c, [[hw, 0], [hw + 0.02, 0.14], [hw + 3.2, 0.16]], c.enCasas, 2), acera); recibe(perfil(c, [[-hw - 3.2, 0.16], [-hw - 0.02, 0.14], [-hw, 0]], c.enCasas, 2), acera); }
+  const acera = mat('#fff', { map: losas() }), bordillo = mat('#cfcbc0', { normalMap: relieve, normalScale: new T.Vector2(0.2, 0.2) }), chapa = mat('#aab0b3', { metalness: 0.85, roughness: 0.42, side: T.DoubleSide, normalMap: relieve, normalScale: new T.Vector2(0.15, 0.15) }), palo = mat('#8a6a4c', { map: corteza(), roughness: 1, side: T.DoubleSide });
+  if (c.casas.length) { recibe(perfil(c, [[hw + 0.45, 0.15], [hw + 12.6, 0.15], [hw + 12.7, -4]], c.enCasas, 2), acera); recibe(perfil(c, [[hw - 0.02, -0.02], [hw + 0.3, 0.15], [hw + 0.45, 0.155]], c.enCasas, 2), bordillo); recibe(perfil(c, [[-hw - 12.7, -4], [-hw - 12.6, 0.15], [-hw - 0.45, 0.15]], c.enCasas, 2), acera); recibe(perfil(c, [[-hw - 0.45, 0.155], [-hw - 0.3, 0.15], [-hw + 0.02, -0.02]], c.enCasas, 2), bordillo); }
   const postes = [];
   for (const l of [0, 1]) {
     const s = l ? 1 : -1, x = hw + 1.45, hay = (i) => c.valla[l][i], orden = (v) => (l ? v : v.reverse());
@@ -162,7 +164,8 @@ export function crearMundo(c, tactil) {
   const o = new T.Object3D(), pk = new T.InstancedMesh(tierra ? new T.CylinderGeometry(0.07, 0.08, 1.9, 8) : new T.BoxGeometry(0.1, 1.5, 0.06), tierra ? palo : chapa, postes.length); postes.forEach(([i, x], k) => { const r = c.rumbo[i]; o.position.set(c.p[i].x + Math.cos(r) * x, c.p[i].y + (tierra ? 0.12 : 0), c.p[i].z - Math.sin(r) * x); o.rotation.y = r; o.updateMatrix(); pk.setMatrixAt(k, o.matrix); }); pk.castShadow = true; pk.frustumCulled = false; g.add(pk);
 
   if (d.agua !== undefined) { const n = ondas.clone(); n.repeat.set(150, 150); n.needsUpdate = true; const w = recibe(new T.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), mat('#21443f', { roughness: 0.06, metalness: 0.1, normalMap: n, normalScale: new T.Vector2(0.35, 0.35), envMapIntensity: 1.4 })); w.position.y = d.agua; g.agua = n; }
-  if (d.pueblo) pueblo(g, c);
+  if (c.casas.length) pueblo(g, c);
+  g.ventas = c.locales.map((l) => crearVenta(c, l)); g.add(...g.ventas);
   plantar(g, c, d.arbol, tactil);
 
   // Vallas publicitarias, paneles de curva, cartel del pueblo y salida
@@ -182,7 +185,7 @@ export function crearMundo(c, tactil) {
 
   if (d.lluvia) { const n = tactil ? 700 : 1500, p = new Float32Array(n * 6), r = azar(1), geo = new T.BufferGeometry(); for (let i = 0; i < n; i++) { const x = (r() - 0.5) * 34, yy = r() * 18, z = (r() - 0.5) * 34; p.set([x, yy, z, x + 0.03, yy + 0.55, z], i * 6); } geo.setAttribute('position', new T.BufferAttribute(p, 3)); const a = new T.LineSegments(geo, new T.LineBasicMaterial({ color: '#dbe7ee', transparent: true, opacity: 0.3, depthWrite: false })), b = a.clone(); a.frustumCulled = b.frustumCulled = false; g.lluvia = [a, b]; g.add(a, b); }
   let t = 0;
-  g.paso = (dt, camara) => { t += dt; g.cielo.position.copy(camara.position); g.cielo.material.uniforms.t.value = t; if (g.agua) g.agua.offset.set(t * 0.03, t * 0.05); g.lluvia?.forEach((l, i) => l.position.set(camara.position.x, camara.position.y - 6 - ((t * 19 + i * 18) % 36) + 18, camara.position.z)); };
+  g.paso = (dt, camara) => { t += dt; g.ventas.forEach((v) => v.paso(t, camara)); g.cielo.position.copy(camara.position); g.cielo.material.uniforms.t.value = t; if (g.agua) g.agua.offset.set(t * 0.03, t * 0.05); g.lluvia?.forEach((l, i) => l.position.set(camara.position.x, camara.position.y - 6 - ((t * 19 + i * 18) % 36) + 18, camara.position.z)); };
   return g;
 }
 
