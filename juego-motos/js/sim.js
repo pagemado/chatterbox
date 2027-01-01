@@ -1,5 +1,5 @@
 // Circuito y física. Sin nada de pantalla: se puede ejecutar también en Node.
-import { CatmullRomCurve3, Vector3 } from 'three';
+import { trazar } from './trazo.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const suave = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -14,14 +14,7 @@ export function azar(semilla) {
 const MALLA = 290, LADO = 1260;
 
 export function crearCircuito(def) {
-  const n = def.radios.length;
-  const curva = new CatmullRomCurve3(def.radios.map((r, i) => {
-    const a = (i / n) * Math.PI * 2;
-    return new Vector3(Math.cos(a) * r * 1.15, def.alturas[i], Math.sin(a) * r);
-  }), true, 'centripetal');
-  const N = 700;
-  const p = curva.getSpacedPoints(N).slice(0, N);
-  const largo = curva.getLength(), paso = largo / N;
+  const n = def.trazo.length, { p, N, largo, paso } = trazar(def);
   // Saltos: rampa larga de subida y caída corta.
   for (const f of def.saltos ?? []) {
     const i0 = Math.round(f * N), sube = Math.round(16 / paso), baja = Math.round(5 / paso);
@@ -39,16 +32,21 @@ export function crearCircuito(def) {
   for (let i = 0; i < N; i++) for (const l of [0, 1]) { if (enCasas(i)) { valla[l][i] = 0; muros[l][i] = hw + 2.5; } else if (valla[l][i]) muros[l][i] = hw + 1; }
 
   // Ventas: locales abiertos en los que se puede entrar con la moto. Medidas en tramos de pista.
-  const locales = (def.locales ?? []).map((l) => { const n = Math.round(28 / paso); return { ...l, i0: Math.round(l.en * N), n, largo: n * paso, puertas: [[1, 5], [n - 5, n - 1]] }; });
+  const locales = (def.locales ?? []).map((l) => { const n = Math.round(28 / paso), L = n * paso; return { tipo: 'venta', ...l, k: 0, i0: Math.round(l.en * N), n, largo: L, puertas: [[1, 8.2], [L - 8.2, L - 1]] }; }); locales.forEach((l, k) => { l.k = k; });
   const relativo = (l, idx, s = 0) => { let k = idx - l.i0; if (k < -N / 2) k += N; if (k > N / 2) k -= N; return k * paso + s; };
   const localEn = (idx, lado) => locales.find((l) => { const k = relativo(l, idx); return l.lado === lado && k > -1 && k < l.largo + 1; });
   const acera = (i, d) => enCasas(i) && d < hw + 12.6;
 
-  const casas = [], rc = azar(31);
+  const casas = [], rc = azar(31), tapado = [new Uint8Array(N), new Uint8Array(N)];
+  for (const l of locales) for (let k = 0; k <= l.n; k++) tapado[l.lado > 0 ? 1 : 0][(l.i0 + k) % N] = 1;
+  const choque = (x, z, r, w) => { for (const a of [-w / 2, 0, w / 2]) for (const b of [-4.5, 0, 4.5]) { const X = x + Math.sin(r) * a + Math.cos(r) * b, Z = z + Math.cos(r) * a - Math.sin(r) * b; for (let k = 0; k < N; k += 2) if ((p[k].x - X) ** 2 + (p[k].z - Z) ** 2 < (hw + 2.4) ** 2) return true; } return false; };
   for (const [a, b] of def.casas ?? []) for (const lado of [1, -1]) for (let m = a * largo + 5; m < b * largo - 5;) {
-    const w = 7.5 + rc() * 3, i = Math.round((m + w / 2) / paso) % N, r = rumbo[i], lat = lado * (hw + 3 + 4.5);
+    const w = 7.5 + rc() * 3, i = Math.round((m + w / 2) / paso) % N, r = rumbo[i], lat = lado * (hw + 3 + 4.5), cx = p[i].x + Math.cos(r) * lat, cz = p[i].z - Math.sin(r) * lat;
     if (locales.some((l) => l.lado === lado && m + w + 0.4 > l.i0 * paso && m < l.i0 * paso + l.largo)) { m += 0.8; continue; }
-    casas.push({ x: p[i].x + Math.cos(r) * lat, y: p[i].y, z: p[i].z - Math.sin(r) * lat, w: w + 0.5, pisos: rc() > 0.45 ? 2 : 1, g: Math.atan2(-lado * Math.cos(r), lado * Math.sin(r)), v: rc() });
+    // Ni encima de otra calle ni de otra casa
+    if (choque(cx, cz, r, w) || casas.some((k) => Math.hypot(k.x - cx, k.z - cz) < (Math.abs(giro(k.r - r)) < 0.3 ? 7 : 11.5))) { m += 1; continue; }
+    for (let k = Math.floor(m / paso); k <= (m + w) / paso; k++) tapado[lado > 0 ? 1 : 0][k % N] = 1;
+    casas.push({ x: cx, y: p[i].y, z: cz, r, k: i, lado, w: w + 0.5, pisos: rc() > 0.45 ? 2 : 1, g: Math.atan2(-lado * Math.cos(r), lado * Math.sin(r)), v: rc() });
     m += w; if (rc() > 0.86) m += 3;
   }
 
@@ -56,17 +54,16 @@ export function crearCircuito(def) {
   const alto = new Float32Array((MALLA + 1) ** 2), dist = new Float32Array((MALLA + 1) ** 2);
   const colina = (x, z) => def.relieve * (0.5 * Math.sin(x * 0.021 + 1) * Math.cos(z * 0.018) + 0.3 * Math.sin(x * 0.043 - z * 0.037) + 0.15 * Math.cos(z * 0.09 + x * 0.05));
   const ruido = (x, z) => { const i = Math.floor(x), j = Math.floor(z), h = (a, b) => { const q = Math.sin(a * 127.1 + b * 311.7 + n) * 43758.5453; return q - Math.floor(q); }, u = suave(0, 1, x - i), v = suave(0, 1, z - j); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
-  const sierra = (x, z, r) => { let s = 0, a = 0.55, f = 0.009; for (let o = 0; o < 5; o++) { s += a * (1 - Math.abs(2 * ruido(x * f + o * 9, z * f) - 1)); a *= 0.48; f *= 2.1; } return def.sierra * s * s * suave(245, 440, r + 45 * Math.sin(Math.atan2(z, x) * 3 + n)); };
+  const sierra = (x, z, d) => { let s = 0, a = 0.55, f = 0.009; for (let o = 0; o < 5; o++) { s += a * (1 - Math.abs(2 * ruido(x * f + o * 9, z * f) - 1)); a *= 0.48; f *= 2.1; } return def.sierra * s * s * suave(70, 290, d + 30 * Math.sin(Math.atan2(z, x) * 3 + n) * suave(60, 140, d)); };
   for (let j = 0; j <= MALLA; j++) for (let i = 0; i <= MALLA; i++) {
-    const x = (i / MALLA - 0.5) * LADO, z = (j / MALLA - 0.5) * LADO, r = Math.hypot(x, z), k = j * (MALLA + 1) + i;
-    if (r > 300) { alto[k] = colina(x, z) + sierra(x, z, r); dist[k] = 999; continue; }
+    const x = (i / MALLA - 0.5) * LADO, z = (j / MALLA - 0.5) * LADO, k = j * (MALLA + 1) + i;
     let sw = 0, sy = 0, m = 1e9;
     for (let k = 0; k < N; k += 2) {
       const d2 = (p[k].x - x) ** 2 + (p[k].z - z) ** 2 + 0.5, w = 1 / (d2 * d2);
       sw += w; sy += w * p[k].y; if (d2 < m) m = d2;
     }
     const d = Math.sqrt(m), q = suave(hw + 7, hw + 50, d);
-    alto[k] = (sy / sw - 0.7) * (1 - q) + (colina(x, z) + sierra(x, z, r)) * q; dist[k] = d;
+    alto[k] = (sy / sw - 0.7) * (1 - q) + (colina(x, z) + sierra(x, z, d)) * q; dist[k] = d;
   }
   const enMalla = (datos, x, z) => {
     const u = clamp((x / LADO + 0.5) * MALLA, 0, MALLA - 0.001), v = clamp((z / LADO + 0.5) * MALLA, 0, MALLA - 0.001);
@@ -77,7 +74,7 @@ export function crearCircuito(def) {
   // Los árboles cercanos chocan; los lejanos (sin r) solo visten la sierra.
   const rnd = azar(def.id.length * 977 + n), objetos = [], lejanos = [];
   for (let t = 0; t < 30000 && (objetos.length < def.arboles || lejanos.length < def.arboles * 2); t++) {
-    const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * 430, x = Math.cos(a) * rr, z = Math.sin(a) * rr, d = enMalla(dist, x, z), y = enMalla(alto, x, z);
+    const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * 480, x = Math.cos(a) * rr, z = Math.sin(a) * rr, d = enMalla(dist, x, z), y = enMalla(alto, x, z);
     if (d < hw + 7 || Math.abs(enMalla(alto, x + 4, z) - y) + Math.abs(enMalla(alto, x, z + 4) - y) > 5) continue;
     if (def.agua !== undefined && y < def.agua + 0.5) continue;
     if (locales.some((l) => [0, 0.25, 0.5, 0.75, 1].some((t) => { const k = (l.i0 + Math.round(t * l.n)) % N, v = l.lado * (hw + 8); return Math.hypot(p[k].x + Math.cos(rumbo[k]) * v - x, p[k].z - Math.sin(rumbo[k]) * v - z) < 11; }))) continue;
@@ -103,36 +100,37 @@ export function crearCircuito(def) {
     if (f < 0) return c.yPista;
     return Math.max(c.yPista + (f < 1.6 ? -0.045 * f : -0.072 - (f - 1.6) * 0.25), enMalla(alto, x, z));
   };
-  return { def, p, N, paso, largo, rumbo, curvatura, hw, alto, dist, MALLA, LADO, objetos, lejanos, casas, locales, localEn, relativo, valla, enCasas, muros, enMalla, cerca, suelo };
+  return { def, p, N, paso, largo, rumbo, curvatura, hw, alto, dist, MALLA, LADO, objetos, lejanos, casas, tapado, locales, localEn, relativo, valla, enCasas, muros, enMalla, cerca, suelo };
 }
 
-// Muebles de cada venta: [metros desde la entrada, metros desde la calzada, radio]
-export const MESAS = [[15.5, 9.6, 1.25], [19.3, 9.6, 1.25], [23.1, 9.6, 1.25], [11.2, 4.9, 0.9], [14, 4.9, 0.9], [16.8, 4.9, 0.9], ...[2, 3.5, 5, 6.5, 8, 9.5, 11, 12.2].map((s) => [s, 10, 1.05])];
-const G = 20, V_MAX = 47;
+// Muebles de cada local: [metros desde la entrada, metros desde la calzada, radio, ¿sale volando?]
+const fila = (a0, a1, f, R, salto = 1.5) => { const l = []; for (let a = a0; a <= a1; a += salto) l.push([a, f, R, 0]); return l; };
+export const MUEBLES = {
+  venta: [[15.5, 9.6, 1.1, 1], [19.3, 9.6, 1.1, 1], [23.1, 9.6, 1.1, 1], [11, 5.6, 0.75, 1], [14, 5.6, 0.75, 1], [17, 5.6, 0.75, 1], ...fila(2, 12.2, 10, 1.05)],
+  casa: [[14, 7.2, 1.3, 1], [20.6, 8.2, 0.7, 1], [9, 4.9, 0.5, 1], [19, 4.8, 0.5, 1], [7.6, 7.4, 0.7, 1], ...fila(2, 9, 11, 0.9), ...fila(19, 23, 10.9, 0.8), ...fila(13, 15, 11.5, 0.5)],
+  mercado: [[9.5, 5.6, 1, 1], [14, 5.6, 1, 1], [18.5, 5.6, 1, 1], [7, 9, 1, 1], [11.7, 9, 1, 1], [16.3, 9, 1, 1], [21, 9, 1, 1], ...fila(2, 26, 11.6, 0.6)],
+};
+const G = 20;
 
-export function crearMoto(c) {
-  const m = { x: 0, y: 0, z: 0, h: 0, vx: 0, vy: 0, vz: 0, idx: 0, avance: 0, suelo: true, fuera: false, incl: 0, cabeceo: 0, vel: 0, lateral: 0, carga: 0, impulso: 0, golpe: 0, caida: 0, rueda: 0, manillar: 0 };
+export function crearMoto(c, mod) {
+  const pega = mod.agarre * (c.def.pista === 'tierra' ? mod.tierra / mod.agarre : 1);
+  const m = { x: 0, y: 0, z: 0, h: 0, vx: 0, vy: 0, vz: 0, idx: 0, avance: 0, suelo: true, fuera: false, incl: 0, cabeceo: 0, vel: 0, mod, pega, tirados: new Set(), tira: [], lateral: 0, impulso: 0, golpe: 0, caida: 0, rueda: 0, manillar: 0 };
   m.colocar = (metros) => {
     const i = ((Math.round(metros / c.paso) % c.N) + c.N) % c.N;
-    Object.assign(m, { x: c.p[i].x, y: c.p[i].y, z: c.p[i].z, h: c.rumbo[i], vx: 0, vy: 0, vz: 0, idx: i, avance: metros, vel: 0, lateral: 0, suelo: true, carga: 0, impulso: 0, incl: 0, dentro: null, premio: false });
+    Object.assign(m, { x: c.p[i].x, y: c.p[i].y, z: c.p[i].z, h: c.rumbo[i], vx: 0, vy: 0, vz: 0, idx: i, avance: metros, vel: 0, lateral: 0, suelo: true, impulso: 0, incl: 0, dentro: null, premio: false });
   };
   m.paso = (dt, e) => {
     const sh = Math.sin(m.h), ch = Math.cos(m.h);
     let vf = m.vx * sh + m.vz * ch, vl = m.vx * ch - m.vz * sh;
-    const agarre = c.def.agarre * (m.fuera ? 0.7 : 1);
+    const agarre = c.def.agarre * pega * (m.fuera ? 0.7 : 1);
     m.golpe = 0; m.caida = 0;
     let gir = 0;
     if (m.suelo) {
-      vf += e.gas * 17 * Math.max(0, 1 - (vf / V_MAX) ** 2) * (0.55 + 0.45 * agarre) * dt;
+      vf += e.gas * mod.tira * Math.max(0, 1 - (vf / mod.punta) ** 2) * Math.min(1.1, 0.55 + 0.45 * agarre) * dt;
       if (e.freno) vf = vf > 0.5 ? Math.max(0, vf - 30 * (0.35 + 0.65 * agarre) * dt) : Math.max(-6, vf - 8 * dt);
       vf -= vf * (m.fuera ? 0.75 : 0.06) * dt;
-      const derrapa = e.derrape && Math.abs(vf) > 9;
-      gir = e.giro * Math.min(2.5, (25 * agarre) / Math.max(Math.abs(vf), 5)) * (derrapa ? 1.55 : 1) * clamp(vf / 5, -1, 1);
-      if (derrapa) {
-        vf -= Math.min(Math.abs(vl), 12) * 0.55 * dt;
-        if (Math.abs(vl) > 2.5) m.carga = Math.min(1, m.carga + dt * 0.9);
-      } else { if (m.carga > 0.35) m.impulso = m.carga; m.carga = 0; }
-      vl *= Math.exp(-(derrapa ? 1.9 : 8 * agarre) * dt);
+      gir = e.giro * Math.min(2.5, (25 * agarre) / Math.max(Math.abs(vf), 5)) * clamp(vf / 5, -1, 1);
+      vl *= Math.exp(-13 * agarre * dt);
     } else gir = e.giro * 0.6;
     if (m.impulso > 0) { vf += 11 * dt; m.impulso = Math.max(0, m.impulso - dt * 1.3); }
     m.vx = vf * sh + vl * ch; m.vz = vf * ch - vl * sh;
@@ -156,14 +154,17 @@ export function crearMoto(c) {
     };
     const fx = lado * Math.cos(r0), fz = -lado * Math.sin(r0), tx = Math.sin(r0), tz = Math.cos(r0), local = c.localEn(q.idx, lado);
     if (local && f < 12) {
-      const a = c.relativo(local, q.idx, q.s), puerta = local.puertas.findIndex(([u, v]) => a > u * c.paso + 0.3 && a < v * c.paso - 0.3);
+      const a = c.relativo(local, q.idx, q.s), puerta = local.puertas.findIndex(([u, v]) => a > u + 0.3 && a < v - 0.3);
       if (f > 2.5 && f < 3.7 && puerta < 0) m.dentro ? choca(fx, fz, 3.7 - f) : choca(-fx, -fz, f - 2.5);
       else if (f >= 3.7 && !m.dentro) { m.dentro = local; m.entrada = puerta; }
       else if (f <= 2.5 && m.dentro) { if (puerta >= 0 && puerta !== m.entrada) { m.premio = true; m.impulso = 1; } m.dentro = null; }
       if (m.dentro) {
         if (f > 11.2) choca(-fx, -fz, f - 11.2);
         if (a < 0.7) choca(tx, tz, 0.7 - a); if (a > local.largo - 0.7) choca(-tx, -tz, a - local.largo + 0.7);
-        for (const [s, h, R] of MESAS) { const ds = a - s, df = f - h, d = Math.hypot(ds, df); if (d < R + 0.4 && d > 0.01) choca((tx * ds + fx * df) / d, (tz * ds + fz * df) / d, R + 0.4 - d); }
+        MUEBLES[local.tipo].forEach(([s, h, R, vuela], k) => {
+          const ds = a - s, df = f - h, d = Math.hypot(ds, df), id = local.k * 100 + k; if (d > R + 0.4 || d < 0.01 || m.tirados.has(id)) return;
+          if (vuela) { m.tirados.add(id); m.tira.push({ local, k, vx: m.vx, vz: m.vz }); m.vx *= 0.9; m.vz *= 0.9; } else choca((tx * ds + fx * df) / d, (tz * ds + fz * df) / d, R + 0.4 - d);
+        });
       }
       q = c.cerca(m.x, m.z, m.idx);
     } else {
@@ -200,8 +201,8 @@ export function piloto(c, m) {
   const dif = giro(Math.atan2(o.x - m.x, o.z - m.z) - m.h);
   let limite = 99;
   for (let d = 0; d < m.vel * 2 + 10; d += 4) {
-    const v = Math.sqrt((17 * c.def.agarre) / Math.max(Math.abs(c.curvatura[i(d)]), 0.002));
-    limite = Math.min(limite, Math.sqrt(v * v + 2 * 13 * c.def.agarre * d));
+    const v = Math.sqrt((18 * c.def.agarre * m.pega) / Math.max(Math.abs(c.curvatura[i(d)]), 0.002));
+    limite = Math.min(limite, Math.sqrt(v * v + 2 * 13 * c.def.agarre * m.pega * d));
   }
-  return { gas: m.vel < limite ? 1 : 0, freno: m.vel > limite + 1.5, giro: clamp(dif * 3.2, -1, 1), derrape: false };
+  return { gas: m.vel < limite ? 1 : 0, freno: m.vel > limite + 1.5, giro: clamp(dif * 3.2, -1, 1) };
 }

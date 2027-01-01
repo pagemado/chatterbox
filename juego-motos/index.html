@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Rasante, carreras de motos contra el reloj</title>
-<meta name="claude:search" content="Juego 3D de motos contra el reloj en el navegador. Eliges entre tres circuitos (Ubrique, Grazalema y El Bosque) y das una vuelta contra tu propio fantasma, con derrapes, saltos y récord guardado. Juego de carreras time trial para teclado y móvil.">
+<meta name="claude:search" content="Juego 3D de motos contra el reloj en el navegador. Eliges entre tres circuitos (Ubrique, Grazalema y El Bosque) y das una vuelta contra tu propio fantasma, con cuatro motos, saltos, casas por las que se cruza y récord guardado. Juego de carreras time trial para teclado y móvil.">
 <meta name="description" content="Una moto, una vuelta y tu propio fantasma. Gratis, en el navegador y sin instalar nada.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#14201f">
@@ -19,9 +19,11 @@
   <h1 id="marca">RASANTE</h1>
   <p id="lema"></p>
   <div id="circuitos" role="group" aria-label="Circuito"></div>
+  <div id="motos" role="group" aria-label="Moto"></div>
+  <p id="lemaMoto"></p><div id="ficha"></div>
   <div class="fila"><button id="correr" class="fuerte">Correr</button><button id="verTabla">Clasificación</button><button id="son">Sonido: sí</button></div>
-  <p class="ayuda">Flechas o WASD para conducir. Mantén Espacio para derrapar y suéltalo para salir con impulso. Entra en una venta y sal por la otra puerta: también da impulso. R repite, Esc pausa.</p>
-  <p class="ayuda-tactil">La moto acelera sola. Mantén Derrape en las curvas y suéltalo para salir con impulso. También lo ganas cruzando una venta de puerta a puerta.</p>
+  <p class="ayuda">Flechas o WASD para conducir. Entra en las casas y los bares y sal por la otra puerta: ganas impulso. R repite, Esc pausa.</p>
+  <p class="ayuda-tactil">La moto acelera sola. Entra en las casas y los bares y sal por la otra puerta: ganas impulso.</p>
 </main>
 
 <section id="hud">
@@ -29,12 +31,12 @@
   <canvas id="mapa" width="260" height="230" aria-hidden="true"></canvas>
   <canvas id="panel" aria-label="Velocímetro"></canvas>
   <button id="pausar">Pausa</button>
-  <div id="mandos"><button data-tecla="izq" aria-label="Izquierda">◀</button><button data-tecla="der" aria-label="Derecha">▶</button><span></span><button data-tecla="freno">Freno</button><button data-tecla="derrape" class="fuerte">Derrape</button></div>
+  <div id="mandos"><button data-tecla="izq" aria-label="Izquierda">◀</button><button data-tecla="der" aria-label="Derecha">▶</button><span></span><button data-tecla="freno" class="fuerte">Freno</button></div>
 </section>
 <p id="aviso" role="status"></p>
 
 <section id="pausa" class="cartel"><h2>En pausa</h2><div class="fila"><button id="seguir" class="fuerte">Seguir</button><button id="repetir">Repetir</button><button id="salir">Menú</button></div></section>
-<section id="fin" class="cartel"><h2 id="tituloFin"></h2><p id="tiempoFin"></p><p id="detalleFin"></p><p id="puestoFin" role="status"></p><div class="fila"><button id="otra" class="fuerte">Otra vuelta</button><button id="verTablaFin">Clasificación</button><button id="cambiar">Cambiar de circuito</button></div></section>
+<section id="fin" class="cartel"><h2 id="tituloFin"></h2><p id="tiempoFin"></p><p id="detalleFin"></p><p id="puestoFin" role="status"></p><div class="fila"><button id="otra" class="fuerte">Otra vuelta</button><button id="verTablaFin">Clasificación</button><button id="cambiar">Cambiar circuito o moto</button></div></section>
 <section id="tabla" class="cartel"><h2 id="tituloTabla"></h2><ol id="lista"></ol><p id="estadoTabla" role="status"></p>
   <form id="publicar" hidden><p id="miTiempo"></p><label for="nombre">Nombre de piloto (lo verá todo el mundo)</label><div class="fila"><input id="nombre" minlength="2" maxlength="14" required autocomplete="off" spellcheck="false"><button id="enviar" class="fuerte">Publicar</button></div></form>
   <div class="fila"><button id="cerrar">Volver</button></div></section>

@@ -33,6 +33,16 @@ function normales(f, fuerza) {
 }
 export const relieve = normales(B.map((v, i) => v * 0.5 + C[i] * 0.5), 4), ondas = normales(A, 7);
 
+// Una sola copia de cada textura, compartida por todas las casas.
+const hechas = new Map();
+export const una = (clave, f) => { if (!hechas.has(clave)) hechas.set(clave, f()); return hechas.get(clave); };
+// Saca el relieve del propio dibujo: lo oscuro queda hundido y lo claro sobresale.
+export function relieveDe(tex, fuerza = 2) {
+  const c = tex.image, w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, L = new Float32Array(w * h); for (let i = 0; i < L.length; i++) L[i] = (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 255;
+  const t = lienzo(w, h, (g) => { const im = g.createImageData(w, h), o = im.data; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = (L[y * w + ((x + w - 1) % w)] - L[y * w + ((x + 1) % w)]) * fuerza, b = (L[((y + 1) % h) * w + x] - L[((y + h - 1) % h) * w + x]) * fuerza, q = 127.5 / Math.hypot(a, b, 1), k = (y * w + x) * 4; o[k] = a * q + 127.5; o[k + 1] = b * q + 127.5; o[k + 2] = q + 127.5; o[k + 3] = 255; } g.putImageData(im, 0, 0); }, { datos: true });
+  t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; return t;
+}
+
 export function pista(tipo) {
   const r = azar(7), K = 1024;
   const dibuja = (g, color) => {
@@ -53,6 +63,8 @@ export function pista(tipo) {
     g.fillStyle = 'rgba(30,30,32,.22)'; g.fillRect(560, 120, 190, 330); g.strokeStyle = 'rgba(15,15,17,.5)'; g.lineWidth = 3; g.strokeRect(560, 120, 190, 330);
     g.lineWidth = 2; for (let i = 0; i < 7; i++) { let x = r() * K, y = r() * K; g.strokeStyle = 'rgba(18,18,20,.6)'; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 14; k++) g.lineTo(x += (r() - 0.5) * 38, y += r() * 24); g.stroke(); }
     const raya = (x, y, w, h) => { for (let i = 0; i < w * h * 0.16; i++) { g.fillStyle = `rgba(236,233,222,${0.5 + r() * 0.45})`; g.fillRect(x + r() * (w - 3), y + r() * (h - 4), 4, 5); } };
+    for (let i = 0; i < 26; i++) { const x = r() * K, y = r() * K, s = 14 + r() * 46, q = g.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, `rgba(14,14,16,${0.1 + r() * 0.2})`); q.addColorStop(1, 'rgba(14,14,16,0)'); g.fillStyle = q; g.fillRect(x - s, y - s, s * 2, s * 2); }
+    g.fillStyle = 'rgba(46,47,50,.85)'; g.beginPath(); g.arc(300, 640, 40, 0, 7); g.fill(); g.strokeStyle = 'rgba(120,120,122,.5)'; g.lineWidth = 3; for (const q of [38, 28, 18]) { g.beginPath(); g.arc(300, 640, q, 0, 7); g.stroke(); }
     raya(52, 0, 15, K); raya(K - 67, 0, 15, K); raya(K / 2 - 7, 0, 14, 420);
   };
   return lienzo(K, K, dibuja, { repite: true });
@@ -88,6 +100,6 @@ function cal(g, w, h, r) {
   for (let i = 0; i < 22; i++) { g.fillStyle = `rgba(120,112,98,${r() * 0.1})`; g.fillRect(r() * w, 0, 2 + r() * 7, h * (0.2 + r() * 0.5)); }
 }
 export const encalado = () => lienzo(256, 256, (g, w, h) => cal(g, w, h, azar(14)), { repite: true });
-export const tejas = () => lienzo(256, 256, (g) => { const r = azar(15); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const a = x * 32, b = y * 32, l = 36 + r() * 15, q = g.createLinearGradient(a, 0, a + 32, 0), h = 16 + r() * 10; q.addColorStop(0, `hsl(${h},35%,${l * 0.4}%)`); q.addColorStop(0.5, `hsl(${h},42%,${l + 12}%)`); q.addColorStop(1, `hsl(${h},35%,${l * 0.4}%)`); g.fillStyle = q; g.fillRect(a, b, 32, 32); g.fillStyle = 'rgba(30,14,8,.5)'; g.fillRect(a, b, 32, 4); } }, { repite: true });
+export const tejas = () => lienzo(512, 512, (g) => { const r = azar(15); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const a = x * 64, b = y * 64, l = 33 + r() * 17, h = 13 + r() * 13, q = g.createLinearGradient(a, 0, a + 64, 0); for (let k = 0; k <= 8; k++) q.addColorStop(k / 8, `hsl(${h},${34 + r() * 5}%,${l * (0.3 + 0.95 * Math.sin((k / 8) * Math.PI) ** 0.8)}%)`); g.fillStyle = q; g.fillRect(a, b, 64, 64); const s = g.createLinearGradient(0, b, 0, b + 64); s.addColorStop(0, 'rgba(18,8,4,.75)'); s.addColorStop(0.14, 'rgba(18,8,4,.1)'); s.addColorStop(1, 'rgba(255,230,200,.12)'); g.fillStyle = s; g.fillRect(a, b, 64, 64); for (let k = 0; k < 16; k++) { g.fillStyle = r() > 0.7 ? 'rgba(196,190,150,.28)' : 'rgba(40,28,20,.2)'; g.fillRect(a + 8 + r() * 46, b + r() * 60, 2 + r() * 5, 2 + r() * 4); } } }, { repite: true });
 export const corteza = () => lienzo(64, 128, (g, w, h) => { const r = azar(16); g.fillStyle = '#6a5847'; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${r() > 0.5 ? '34,25,18' : '150,128,106'},.4)`; g.fillRect(r() * w, r() * h, 1 + r() * 3, 6 + r() * 22); } }, { repite: true });
 export const losas = () => lienzo(256, 256, (g) => { const r = azar(18); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const l = 60 + r() * 13; g.fillStyle = `hsl(${34 + r() * 8},12%,${l}%)`; g.fillRect(i * 64, j * 64, 64, 64); for (let k = 0; k < 90; k++) { g.fillStyle = `rgba(${r() > 0.5 ? '255,250,240' : '70,64,56'},.13)`; g.fillRect(i * 64 + r() * 60, j * 64 + r() * 60, 3, 3); } g.strokeStyle = '#6f6a60'; g.lineWidth = 3; g.strokeRect(i * 64, j * 64, 64, 64); } }, { repite: true });

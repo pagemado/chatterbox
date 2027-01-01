@@ -1,6 +1,7 @@
 // Scooter de aventura y piloto, modelados por código. Sin marcas ni logotipos.
 import * as T from 'three';
 import { relieve } from './texturas.js';
+import { marchas } from './motos.js';
 
 // Junta todas las piezas de un grupo que comparten material en una sola malla.
 export function fundir(grupo) {
@@ -29,7 +30,7 @@ export function tripa(puntos, lados = 16, pasos = 20) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 // Plástico: silueta lateral [z, y] con grosor y cantos redondeados.
-function plastico(puntos, grosor, recto, bisel = 0.014, ancho) {
+export function plastico(puntos, grosor, recto, bisel = 0.014, ancho) {
   const v = puntos.map((p) => new T.Vector2(...p)), f = recto ? new T.Shape(v) : new T.Shape(new T.SplineCurve([...v, v[0]]).getPoints(40));
   const r = Math.min(bisel, grosor * 0.4), g = new T.ExtrudeGeometry(f, { depth: grosor - r * 2, bevelSize: r, bevelOffset: -r, bevelThickness: r, bevelSegments: 4, curveSegments: 8 });
   g.translate(0, 0, -(grosor - r * 2) / 2); g.rotateY(-Math.PI / 2);
@@ -41,7 +42,7 @@ function plastico(puntos, grosor, recto, bisel = 0.014, ancho) {
 // Las siluetas están medidas en píxeles sobre una vista lateral: P las pasa a metros (z hacia delante, y hacia arriba).
 const P = (x, y) => [(x - 1000) * 0.0012, (1130 - y) * 0.0012], PP = (l) => l.map((p) => P(...p));
 
-export function crearModelo(fantasma) {
+export function crearModelo(tipo = 'scooter', fantasma = false) {
   const raiz = new T.Group(), cuerpo = new T.Group(); raiz.add(cuerpo); raiz.rotation.order = 'YXZ';
   const aire = fantasma && new T.MeshBasicMaterial({ color: '#dff3ff', transparent: true, opacity: 0.16, depthWrite: false });
   const m = (color, o = {}) => aire || new T.MeshStandardMaterial({ color, roughness: 0.6, normalScale: new T.Vector2(0.22, 0.22), ...o });
@@ -58,18 +59,19 @@ export function crearModelo(fantasma) {
   const V = (px, py, x) => { const [z, y] = P(px, py); return [x, y, z]; };
 
   // Rueda de aleación con cinco radios dobles y disco lobulado
-  const rueda = (padre, y, z, ancho, disco) => {
-    const w = new T.Group(); w.position.set(0, y, z); padre.add(w); const R = 0.258, r = 0.176, a = ancho / 2;
+  const rueda = (padre, y, z, ancho, disco, { R = 0.258, r = 0.176, color = lima, taco = true, radios = 5 } = {}) => {
+    const w = new T.Group(); w.position.set(0, y, z); padre.add(w); const a = ancho / 2, larga = r - 0.036;
     pon(w, new T.LatheGeometry([[r, -a * 0.82], [r + 0.02, -a * 0.96], [R - 0.03, -a], [R - 0.01, -a * 0.72], [R, -a * 0.3], [R, a * 0.3], [R - 0.01, a * 0.72], [R - 0.03, a], [r + 0.02, a * 0.96], [r, a * 0.82]].map((p) => new T.Vector2(...p)), 56).rotateZ(Math.PI / 2), goma);
-    for (let i = 0; i < 38; i++) { const g = (i / 38) * Math.PI * 2; for (const k of [-1, 1]) { const t = pon(w, caja(ancho * 0.36, 0.007, 0.026), goma, k * ancho * 0.22, Math.cos(g + k * 0.04) * (R + 0.001), Math.sin(g + k * 0.04) * (R + 0.001)); t.rotation.set(g + k * 0.04, k * 0.35, 0, 'XYZ'); } }
-    pon(w, new T.LatheGeometry([[r + 0.006, -a * 0.86], [r - 0.012, -a * 0.8], [r - 0.024, -a * 0.5], [r - 0.024, a * 0.5], [r - 0.012, a * 0.8], [r + 0.006, a * 0.86]].map((p) => new T.Vector2(...p)), 56).rotateZ(Math.PI / 2), lima).material.side = T.DoubleSide;
-    pon(w, cil(0.036, 0.09), lima);
-    for (let i = 0; i < 5; i++) for (const k of [-1, 1]) { const b = new T.Group(); b.rotation.x = (i / 5) * Math.PI * 2; const o = new T.Mesh(new T.CylinderGeometry(0.011, 0.016, 0.14, 8).scale(1.5, 1, 0.8), lima); o.position.set(0, 0.092, k * 0.021); o.rotation.x = k * 0.16; b.add(o); b.updateMatrixWorld(true); o.applyMatrix4(b.matrix); w.add(o); }
+    if (taco) for (let i = 0; i < 38; i++) { const g = (i / 38) * Math.PI * 2; for (const k of [-1, 1]) { const t = pon(w, caja(ancho * 0.36, 0.007, 0.026), goma, k * ancho * 0.22, Math.cos(g + k * 0.04) * (R + 0.001), Math.sin(g + k * 0.04) * (R + 0.001)); t.rotation.set(g + k * 0.04, k * 0.35, 0, 'XYZ'); } }
+    pon(w, new T.LatheGeometry([[r + 0.006, -a * 0.86], [r - 0.012, -a * 0.8], [r - 0.024, -a * 0.5], [r - 0.024, a * 0.5], [r - 0.012, a * 0.8], [r + 0.006, a * 0.86]].map((p) => new T.Vector2(...p)), 56).rotateZ(Math.PI / 2), color).material.side = T.DoubleSide;
+    pon(w, cil(0.036, 0.09), color);
+    const hilo = radios > 9; for (let i = 0; i < radios; i++) for (const k of [-1, 1]) { const b = new T.Group(); b.rotation.x = (i / radios) * Math.PI * 2; const o = new T.Mesh(hilo ? new T.CylinderGeometry(0.0028, 0.0028, larga, 5) : new T.CylinderGeometry(0.011, 0.016, larga, 8).scale(1.5, 1, 0.8), hilo ? metal : color); o.position.set(hilo ? k * 0.014 : 0, 0.022 + larga / 2, k * 0.021); o.rotation.x = k * (hilo ? 0.3 : 0.16); b.add(o); b.updateMatrixWorld(true); o.applyMatrix4(b.matrix); w.add(o); }
     const f = new T.Shape(); for (let i = 0; i <= 96; i++) { const g = (i / 96) * Math.PI * 2, d = disco + Math.sin(g * 12) * 0.004; f[i ? 'lineTo' : 'moveTo'](Math.cos(g) * d, Math.sin(g) * d); } const h = new T.Path(); h.absarc(0, 0, disco * 0.6, 0, 7, true); f.holes.push(h);
     for (let i = 0; i < 24; i++) { const g = (i / 24) * 6.283, q = new T.Path(), d = disco * (i % 2 ? 0.74 : 0.88); q.absarc(Math.cos(g) * d, Math.sin(g) * d, 0.005, 0, 7, true); f.holes.push(q); }
     pon(w, new T.ExtrudeGeometry(f, { depth: 0.004, bevelEnabled: false, curveSegments: 20 }).rotateY(Math.PI / 2), metal, -0.058); for (let i = 0; i < 5; i++) pon(w, caja(0.006, disco * 1.25, 0.013), negro, -0.055, 0, 0, (i / 5) * Math.PI);
     return fundir(w);
   };
+  if (tipo !== 'scooter') return marchas(tipo, { raiz, cuerpo, aire, m, lacado, pon, tubo, recta, ambos, caja, cil, rueda, goma, metal, acero, fundido, negro, mate, asiento, roja, luz, vidrio, cristal, ambar });
   const [zt, yt] = P(430, 915), trasera = rueda(cuerpo, yt, zt, 0.13, 0.098);
 
   // Motor, basculante y escape
@@ -127,11 +129,11 @@ export function crearModelo(fantasma) {
   const p = new T.Group(); cuerpo.add(p);
   const chaq = m('#2c3134', { roughness: 0.85, normalMap: relieve }), vaq = m('#35506f', { roughness: 0.95, normalMap: relieve }), guante = m('#17191a', { roughness: 0.8 }), bota = m('#dcdad2', { roughness: 0.7 }), limaT = m('#a9cf0c', { roughness: 0.8 }), casc = lacado('#d9dbdc', 0.1), visor = m('#101418', { roughness: 0.06, metalness: 0.7 });
   const G = (pts, mt, l, n) => pon(p, tripa(pts, l, n), mt);
-  G([[0, 0.83, -0.25, 0.165, 0.13], [0, 0.95, -0.25, 0.15, 0.115], [0, 1.15, -0.2, 0.18, 0.12], [0, 1.3, -0.13, 0.185, 0.105], [0, 1.39, -0.1, 0.075, 0.07]], chaq, 24, 26); G([[0, 1.1, -0.215, 0.1735, 0.1225], [0, 1.15, -0.2, 0.183, 0.1235]], limaT, 24, 5); G([[0, 0.8, -0.25, 0.168, 0.13], [0, 0.86, -0.25, 0.166, 0.13]], vaq, 22, 5);
+  G([[0, 0.83, -0.25, 0.165, 0.13], [0, 0.95, -0.25, 0.15, 0.115], [0, 1.15, -0.2, 0.18, 0.12], [0, 1.3, -0.13, 0.185, 0.105], [0, 1.39, -0.1, 0.075, 0.07]], chaq, 24, 26); G([[0, 1.1, -0.215, 0.179, 0.129], [0, 1.15, -0.2, 0.189, 0.129]], limaT, 24, 5); G([[0, 0.8, -0.25, 0.168, 0.13], [0, 0.86, -0.25, 0.166, 0.13]], vaq, 22, 5);
   ambos((s) => {
     G([[s * 0.09, 0.84, -0.22, 0.09, 0.1], [s * 0.15, 0.86, 0, 0.085, 0.088], [s * 0.19, 0.82, 0.19, 0.063, 0.068]], vaq); G([[s * 0.19, 0.83, 0.18, 0.064, 0.068], [s * 0.2, 0.66, 0.21, 0.06, 0.063], [s * 0.205, 0.44, 0.19, 0.052, 0.056]], vaq);
     G([[s * 0.205, 0.47, 0.18, 0.046, 0.05], [s * 0.205, 0.4, 0.18, 0.045, 0.05]], bota, 14, 6); G([[s * 0.205, 0.385, 0.14, 0.042, 0.036], [s * 0.208, 0.385, 0.24, 0.048, 0.036], [s * 0.21, 0.372, 0.35, 0.04, 0.025]], bota); pon(p, caja(0.088, 0.018, 0.27), guante, s * 0.207, 0.35, 0.24);
-    G([[s * 0.16, 1.3, -0.13, 0.075, 0.08], [s * 0.26, 1.18, -0.08, 0.063, 0.065], [s * 0.315, 1.07, 0.0, 0.053, 0.055]], chaq); G([[s * 0.315, 1.075, -0.01, 0.054, 0.056], [s * 0.315, 1.065, 0.08, 0.046, 0.046], [s * 0.31, 1.075, 0.13, 0.036, 0.036]], chaq); G([[s * 0.243, 1.2, -0.09, 0.0665, 0.0685], [s * 0.26, 1.18, -0.08, 0.0655, 0.0675]], limaT, 16, 4);
+    G([[s * 0.16, 1.3, -0.13, 0.075, 0.08], [s * 0.26, 1.18, -0.08, 0.063, 0.065], [s * 0.315, 1.07, 0.0, 0.053, 0.055]], chaq); G([[s * 0.315, 1.075, -0.01, 0.054, 0.056], [s * 0.315, 1.065, 0.08, 0.046, 0.046], [s * 0.31, 1.075, 0.13, 0.036, 0.036]], chaq); G([[s * 0.243, 1.2, -0.09, 0.071, 0.073], [s * 0.26, 1.18, -0.08, 0.07, 0.072]], limaT, 16, 4);
     G([[s * 0.31, 1.075, 0.115, 0.037, 0.034], [s * 0.308, 1.08, 0.165, 0.047, 0.036], [s * 0.305, 1.062, 0.195, 0.042, 0.03]], guante, 14, 8);
   });
   const cabeza = new T.Group(); cabeza.position.set(0, 1.53, -0.06); p.add(cabeza);
