@@ -40,7 +40,9 @@ vec3 an=abs(normalize(wN));vec2 pv=an.x>an.z?wP.zy:wP.xy;vec3 rk=texture2D(uN,pv
 roca=smoothstep(.2,.42,1.-normalize(wN).y+(g2.r-.5)*.34+max(0.,wP.y-60.)*.0016);
 vec3 hi=mix(h1,h2,smoothstep(.34,.66,g1.r*.55+g2.r*.45));hi=mix(hi,vec3(.33,.25,.16),smoothstep(.56,.72,g2.g)*.45);hi*=.5+g3.r*.55+g3.b*.42;
 vec3 pi=ro*(.42+rk.r*.55+rk2.g*.5);pi=mix(pi,ro*.36,smoothstep(.57,.68,rk2.r)*.6);pi=mix(pi,h1*.8,smoothstep(.54,.68,g2.r)*.5*an.y);
-diffuseColor.rgb=mix(hi,pi,roca);`)
+float gr=smoothstep(.52,.62,texture2D(uN,pv*vec2(.085,.02)).g);pi*=1.-.42*gr*roca;
+float ma1=texture2D(uN,wP.xz*.021).g,ma2=texture2D(uN,wP.xz*.14+wP.y*.02).r,mt=smoothstep(.5,.6,ma1*.55+ma2*.5)*smoothstep(.2,.45,abs(normalize(wN).y));
+diffuseColor.rgb=mix(mix(hi,pi,roca),mix(vec3(.045,.075,.025),vec3(.13,.17,.06),g3.b*.6+g3.r*.5),mt*.82);`)
       .replace('#include <normal_fragment_maps>', `vec3 e=texture2D(uR,wP.xz*.3).xyz*2.-1.;vec3 e2=texture2D(uR,pv*.045).xyz*2.-1.;vec3 w=vec3(e.x,0.,e.y)*.5*(1.-roca)+(an.x>an.z?vec3(0.,e2.y,e2.x):vec3(e2.x,e2.y,0.))*1.1*roca;normal=normalize(normal+(viewMatrix*vec4(w,0.)).xyz);`);
   };
   return m;
@@ -145,7 +147,7 @@ function pueblo(g, c) {
 
   // Casas blancas trepando por la ladera
   const rnd = azar(77), o = new T.Object3D(), puestos = [];
-  for (let t = 0; t < 3000 && puestos.length < 170; t++) { const k = c.casas[(rnd() * c.casas.length) | 0], b = rnd() * 6.283, R = 22 + rnd() * 95, x = k.x + Math.cos(b) * R, z = k.z + Math.sin(b) * R, a = Math.atan2(z - iz, x - ix); if (c.enMalla(c.dist, x, z) < 25 || c.hitos.some((h) => Math.hypot(x - h.x, z - h.z) < h.r + 12) || c.casas.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < 90) || puestos.some((p) => (p[0] - x) ** 2 + (p[2] - z) ** 2 < 60)) continue; puestos.push([x, c.enMalla(c.alto, x, z), z, a]); }
+  for (let t = 0; t < 3000 && puestos.length < 170; t++) { const k = c.casas[(rnd() * c.casas.length) | 0], b = rnd() * 6.283, R = 22 + rnd() * 95, x = k.x + Math.cos(b) * R, z = k.z + Math.sin(b) * R, a = Math.atan2(z - iz, x - ix); if (c.enMalla(c.dist, x, z) < 25 || c.hitos.some((h) => Math.hypot(x - h.x, z - h.z) < h.r + 12) || (c.def.penones ?? []).some((e) => Math.hypot((x - e.x) / e.rx, (z - e.z) / e.rz) < 1) || c.casas.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < 90) || puestos.some((p) => (p[0] - x) ** 2 + (p[2] - z) ** 2 < 60)) continue; puestos.push([x, c.enMalla(c.alto, x, z), z, a]); }
   const techo = new T.CylinderGeometry(0.01, 5.1, 1.9, 4, 1).rotateY(Math.PI / 4); [[new T.BoxGeometry(7, 9, 7), [cal, cal, cal, cal, alta, alta], 1.5], [techo, teja, 6.9]].forEach(([geo, m, y]) => { repartir(g, geo, m, puestos.map((p, j) => { o.position.set(p[0], p[1] + y, p[2]); o.rotation.y = -p[3] - Math.PI / 2 + (Math.sin(j * 7) * 0.4); o.scale.set(0.85 + (j % 5) * 0.09, 1, 1); o.updateMatrix(); return { m: o.matrix.clone() }; }), { recibe: false, zona: 600 }); });
 }
 

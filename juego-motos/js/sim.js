@@ -64,6 +64,7 @@ export function crearCircuito(def) {
     }
     const d = Math.sqrt(m), q = suave(hw + 7, hw + 50, d);
     alto[k] = (sy / sw - 0.7) * (1 - q) + (colina(x, z) + sierra(x, z, d)) * q; dist[k] = d;
+    for (const e of def.penones ?? []) { const u = Math.hypot((x - e.x) / e.rx, (z - e.z) / e.rz) + (ruido(x * 0.07, z * 0.07) - 0.5) * 0.5; alto[k] += e.h * suave(1, 0.38, u) * suave(hw + 9, hw + 20, d) * (0.72 + 0.5 * ruido(x * 0.13 + 5, z * 0.13)); }
   }
   const enMalla = (datos, x, z) => {
     const u = clamp((x / LADO + 0.5) * MALLA, 0, MALLA - 0.001), v = clamp((z / LADO + 0.5) * MALLA, 0, MALLA - 0.001);
@@ -141,11 +142,11 @@ export function crearMoto(c, mod) {
       if (e.freno) vf = vf > 0.5 ? Math.max(0, vf - 30 * (0.35 + 0.65 * agarre) * dt) : Math.max(-6, vf - 8 * dt);
       vf -= vf * (m.fuera ? 0.4 : 0.06) * dt;
       gir = e.giro * Math.min(2.5, (25 * agarre) / Math.max(Math.abs(vf), 5)) * clamp(vf / 5, -1, 1);
-      vl *= Math.exp(-13 * agarre * dt);
+      vl *= Math.exp(-22 * dt); vf -= (vf * gir * gir * dt) / (13 * agarre);
     } else gir = e.giro * 0.6;
     if (m.impulso > 0) { vf += 11 * dt; m.impulso = Math.max(0, m.impulso - dt * 1.3); }
-    m.vx = vf * sh + vl * ch; m.vz = vf * ch - vl * sh;
-    m.h += gir * dt;
+    // La moto va siempre hacia donde apunta: la velocidad gira con ella y no hay derrape.
+    m.h += gir * dt; { const s1 = m.suelo ? Math.sin(m.h) : sh, c1 = m.suelo ? Math.cos(m.h) : ch; m.vx = vf * s1 + vl * c1; m.vz = vf * c1 - vl * s1; }
     m.x += m.vx * dt; m.z += m.vz * dt;
 
     for (const o of c.objetos) {
@@ -190,11 +191,11 @@ export function crearMoto(c, mod) {
     const ySuelo = c.suelo(m.x, m.z, q);
     if (m.suelo) {
       const sube = (ySuelo - m.y) / dt;
-      if (sube < m.vy - G * dt - 0.9 && vf > 14) { m.suelo = false; m.vy -= G * dt; m.y += m.vy * dt; }
+      if (sube < m.vy - G * dt - 1.6 && vf > 14) { m.suelo = false; m.vy -= G * dt; m.y += m.vy * dt; }
       else { m.vy = clamp(sube, -25, q.acera || Math.abs(q.lat) > c.hw ? 1 : 14); m.y = ySuelo; }
     } else {
       m.vy -= G * dt; m.y += m.vy * dt;
-      if (m.y <= ySuelo) { m.caida = -m.vy; m.y = ySuelo; m.vy = 0; m.suelo = true; }
+      if (m.y <= ySuelo) { m.caida = -m.vy; m.y = ySuelo; m.suelo = true; } // conserva la caída: así no rebota cuesta abajo
     }
     m.vel = Math.hypot(m.vx, m.vz); m.lateral = vl; m.rueda += vf * dt / 0.26;
     const k = 1 - Math.exp(-9 * dt);

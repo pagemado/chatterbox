@@ -4,6 +4,7 @@ import { crearCircuito, crearMoto, piloto } from './sim.js';
 import * as online from './online.js';
 import { crearMundo, crearModelo, crearPolvo, SOL } from './escena.js';
 import { crearPanel, ajustarPanel } from './panel.js';
+import { crearMotor } from './motor.js';
 import { crearCaja } from './caja.js';
 import { crearCine } from './cine.js';
 
@@ -33,7 +34,7 @@ let ambiente;
 const tirar = (g) => g?.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material ?? []].flat()) { for (const v of [...Object.values(m), m.userData.mapa]) if (v?.isTexture) v.dispose(); m.dispose(); } });
 function montar(tipo, fantasma) { const g = crearModelo(tipo, fantasma); g.tipo = tipo; escena.add(g); return g; }
 function ponerMoto(m) {
-  mod = m; guardar('moto', m.id); ajustarPanel(m); if (modelo) { escena.remove(modelo); tirar(modelo); } modelo = montar(m.id, false);
+  mod = m; guardar('moto', m.id); au?.motor.tipo(m.id); ajustarPanel(m); if (modelo) { escena.remove(modelo); tirar(modelo); } modelo = montar(m.id, false);
   if (c) { const a = moto.avance; moto = crearMoto(c, m); moto.colocar(a); dibujarMenu(); }
 }
 // El fantasma corre con la moto con la que se hizo el récord.
@@ -156,11 +157,11 @@ function entrada(dt) {
 let au;
 function encender() {
   if (au || !sonido) return; try {
-    const x = new AudioContext(), vol = x.createGain(), motor = x.createGain(), f = x.createBiquadFilter(), o1 = x.createOscillator(), o2 = x.createOscillator();
-    vol.gain.value = 0.5; motor.gain.value = 0; f.type = 'lowpass'; o1.type = 'triangle'; o2.type = 'sawtooth'; f.Q.value = 0.4; o1.connect(f); o2.connect(f); f.connect(motor).connect(vol).connect(x.destination); o1.start(); o2.start();
+    const x = new AudioContext(), vol = x.createGain(), tope = x.createDynamicsCompressor(); vol.gain.value = 0.8; tope.threshold.value = -12; tope.ratio.value = 6; tope.attack.value = 0.003; tope.release.value = 0.12; vol.connect(tope).connect(x.destination);
+    const motor = crearMotor(x, vol); motor.tipo(mod.id);
     const buf = x.createBuffer(1, x.sampleRate, x.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const r = x.createBufferSource(), rg = x.createGain(), rf = x.createBiquadFilter(); r.buffer = buf; r.loop = true; rf.type = 'bandpass'; rf.frequency.value = 1100; rg.gain.value = 0; r.connect(rf).connect(rg).connect(vol); r.start();
-    au = { x, vol, motor, f, o1, o2, rg };
+    au = { x, vol, motor, rg };
   } catch { au = null; }
 }
 function pitido(hz, s = 0.14) { if (!au || !sonido) return; const o = au.x.createOscillator(), g = au.x.createGain(), n = au.x.currentTime; o.frequency.value = hz; g.gain.setValueAtTime(0.25, n); g.gain.exponentialRampToValueAtTime(0.001, n + s); o.connect(g).connect(au.vol); o.start(); o.stop(n + s); }
@@ -170,9 +171,8 @@ function estruendo() {
   for (let i = 0; i < 9; i++) { const o = x.createOscillator(), g = x.createGain(), k = n + Math.random() * 0.45; o.type = 'triangle'; o.frequency.value = i < 3 ? 110 + Math.random() * 90 : 1700 + Math.random() * 3200; g.gain.setValueAtTime(0.0001, n); g.gain.setValueAtTime(i < 3 ? 0.3 : 0.07, k); g.gain.exponentialRampToValueAtTime(0.0005, k + 0.16); o.connect(g).connect(au.vol); o.start(n); o.stop(k + 0.2); }
 }
 function sonar(gas) {
-  if (!au) return; const n = au.x.currentTime, on = sonido && (fase === 'carrera' || fase === 'salida'), rpm = caja.rev, hz = (38 + rpm * 82) * (0.75 + mod.punta / 130);
-  au.o1.frequency.setTargetAtTime(hz, n, 0.04); au.o2.frequency.setTargetAtTime(hz / 2, n, 0.04); au.f.frequency.setTargetAtTime(180 + rpm * 480 + gas * 240, n, 0.06);
-  au.motor.gain.setTargetAtTime(on ? (0.03 + gas * 0.035) * (caja.corte > 0 ? 0.35 : 1) : 0, n, 0.04); au.rg.gain.setTargetAtTime(on && moto.suelo ? Math.min(0.08, moto.fuera ? moto.vel * 0.003 : 0) : 0, n, 0.05);
+  if (!au) return; const n = au.x.currentTime, on = sonido && (fase === 'carrera' || fase === 'salida'); au.motor.pon(on, caja.rev, gas, caja.corte > 0);
+  au.rg.gain.setTargetAtTime(on && moto.suelo ? Math.min(0.08, moto.fuera ? moto.vel * 0.003 : 0) : 0, n, 0.05);
 }
 
 // Dentro de una venta la cámara no atraviesa paredes ni techo.

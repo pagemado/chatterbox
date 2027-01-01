@@ -26,7 +26,8 @@ export const CIRCUITOS = [
     trazo: [[-165, 115, 3, 30], [55, 105, 3, 22], [72, 36, 6, 22], [168, 48, 9, 24], [152, -70, 12, 30], [48, -55, 10, 22], [30, -142, 8, 24], [-78, -128, 6, 24], [-55, -15, 5, 22], [-162, -32, 3, 26]], salida: 0.06,
     ancho: 6, agarre: 1, relieve: 9, sierra: 150, casas: [[0, 0.44], [0.6, 1]], pueblo: [-20, 45],
     // hitos: lo más conocido de cada sitio. r: espacio libre que se deja alrededor.
-    hitos: [{ tipo: 'sanjuan', x: 74, z: 94, r: 8.5, nombre: 'SAN JUAN DE LETRÁN' }, { tipo: 'sanantonio', x: 26, z: -72, r: 7, nombre: 'ERMITA DE SAN ANTONIO' }, { tipo: 'cruz', x: 240, z: -240, r: 5, cima: true }],
+    penones: [{ x: -14, z: -78, rx: 40, rz: 34, h: 34 }], // la peña que hay detrás de San Antonio
+    hitos: [{ tipo: 'sanjuan', x: 74, z: 94, r: 8.5, nombre: 'SAN JUAN DE LETRÁN' }, { tipo: 'sanantonio', x: 26, z: -72, r: 7.5, nombre: 'ERMITA DE SAN ANTONIO' }, { tipo: 'cruz', x: 240, z: -240, r: 5, cima: true }],
     locales: [{ en: 0.03, lado: 1, tipo: 'venta', nombre: 'VENTA LA PEÑA' }, { en: 0.07, lado: -1, tipo: 'casa', nombre: 'CASA DE LA ABUELA' }, { en: 0.106, lado: 1, tipo: 'mercado', nombre: 'FRUTAS EL HUERTO' },
       { en: 0.338, lado: -1, tipo: 'venta', nombre: 'CASA CURRA' }, { en: 0.694, lado: 1, tipo: 'casa', nombre: 'CASA DEL PATIO' }, { en: 0.89, lado: -1, tipo: 'mercado', nombre: 'MERCADO VIEJO' }],
     acento: '#f4b76c', cielo: ['#2f6fb5', '#cfe0ea'], nubes: 0.42, sol: '#ffe2b4', luz: 3.6, niebla: '#c3d3dc',
