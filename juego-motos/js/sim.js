@@ -21,6 +21,8 @@ export function crearCircuito(def) {
     const i0 = Math.round(f * N), sube = Math.round(16 / paso), baja = Math.round(5 / paso);
     for (let k = 0; k <= sube + baja; k++) p[(i0 + k) % N].y += 1.9 * (k <= sube ? (k / sube) ** 1.5 : 1 - (k - sube) / baja);
   }
+  // Badenes: olas seguidas de arena que entran y salen con suavidad.
+  for (const [a, b] of def.badenes ?? []) { const i0 = Math.round(a * N), n = Math.round((b - a) * N); for (let k = 0; k <= n; k++) p[(i0 + k) % N].y += 0.34 * (1 - Math.cos((k * paso * 6.2832) / 13)) * Math.min(1, k / 6, (n - k) / 6); }
   const rumbo = p.map((_, i) => { const a = p[(i + N - 1) % N], b = p[(i + 1) % N]; return Math.atan2(b.x - a.x, b.z - a.z); });
   const curvatura = p.map((_, i) => giro(rumbo[(i + 3) % N] - rumbo[(i + N - 3) % N]) / (6 * paso));
   const hw = def.ancho;
@@ -64,7 +66,12 @@ export function crearCircuito(def) {
       sw += w; sy += w * p[k].y; if (d2 < m) m = d2;
     }
     const d = Math.sqrt(m), q = suave(hw + 7, hw + 50, d);
-    alto[k] = (sy / sw - 0.7) * (1 - q) + (colina(x, z) + sierra(x, z, d)) * q; dist[k] = d;
+    if (def.mar === undefined) alto[k] = (sy / sw - 0.7) * (1 - q) + (colina(x, z) + sierra(x, z, d)) * q;
+    else { // dunas de cresta afilada tierra adentro y playa que baja al mar
+      const w = x * 0.021 + z * 0.034 + 1.3 * Math.sin(x * 0.013 - z * 0.008), cresta = 1 - Math.abs(Math.sin(w + 0.35 * Math.sin(w * 2))), tierra = suave(def.mar + 15, def.mar + 95, z), duna = 2 + tierra * (def.relieve * cresta ** 1.5 * (0.35 + 0.9 * ruido(x * 0.014, z * 0.014)) + suave(-40, 160, z) * 9 + sierra(x, z, d) * suave(0, 200, z + 60));
+      alto[k] = ((sy / sw - 0.7) * (1 - q) + duna * q) * (1 - suave(def.mar + 12, def.mar - 34, z)) - 7 * suave(def.mar + 4, def.mar - 60, z);
+    }
+    dist[k] = d;
     for (const e of def.penones ?? []) { const u = Math.hypot((x - e.x) / e.rx, (z - e.z) / e.rz) + (ruido(x * 0.07, z * 0.07) - 0.5) * 0.5; alto[k] += e.h * suave(1, 0.38, u) * suave(hw + 9, hw + 20, d) * (0.72 + 0.5 * ruido(x * 0.13 + 5, z * 0.13)); }
   }
   const enMalla = (datos, x, z) => {
@@ -78,7 +85,7 @@ export function crearCircuito(def) {
   for (let t = 0; t < 30000 && (objetos.length < def.arboles || lejanos.length < def.arboles * 2); t++) {
     const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * 480, x = Math.cos(a) * rr, z = Math.sin(a) * rr, d = enMalla(dist, x, z), y = enMalla(alto, x, z);
     if (d < hw + 7 || Math.abs(enMalla(alto, x + 4, z) - y) + Math.abs(enMalla(alto, x, z + 4) - y) > 5) continue;
-    if (def.agua !== undefined && y < def.agua + 0.5) continue;
+    if ((def.agua !== undefined && y < def.agua + 0.5) || (def.mar !== undefined && z < def.mar + 62)) continue;
     if (locales.some((l) => [0, 0.25, 0.5, 0.75, 1].some((t) => { const k = (l.i0 + Math.round(t * l.n)) % N, v = l.lado * (hw + 8); return Math.hypot(p[k].x + Math.cos(rumbo[k]) * v - x, p[k].z - Math.sin(rumbo[k]) * v - z) < 11; }))) continue;
     if (casas.some((k) => Math.abs(k.x - x) < 12 && Math.abs(k.z - z) < 12)) continue;
     const o = { x, y, z, e: 0.75 + rnd() * 0.6, g: rnd() * 6.28 };

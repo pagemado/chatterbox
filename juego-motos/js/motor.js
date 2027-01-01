@@ -2,6 +2,7 @@
 const MOTOR = {
   scooter: { golpes: [0], tono: 120, cola: 0.2, ralenti: 1700, corte: 8800, brillo: 1500, peso: 1 },
   trail: { golpes: [0, 0.375], tono: 88, cola: 0.19, ralenti: 1400, corte: 8600, brillo: 1700, peso: 1 },
+  rally: { golpes: [0], tono: 96, cola: 0.15, ralenti: 1600, corte: 9800, brillo: 2100, peso: 1.05 },
   naked: { golpes: [0, 0.25, 0.375, 0.625], tono: 105, cola: 0.12, ralenti: 1400, corte: 10800, brillo: 2300, peso: 0.95 },
   deportiva: { golpes: [0, 0.25, 0.5, 0.75], tono: 140, cola: 0.1, ralenti: 1700, corte: 13800, brillo: 3200, peso: 0.9 },
 };

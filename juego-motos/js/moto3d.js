@@ -2,7 +2,8 @@
 import * as T from 'three';
 import { relieve } from './texturas.js';
 import { marchas } from './motos.js';
-import { libreria, prenda, mono, matricula, franja, letras } from './pintura.js';
+import { crearPiloto } from './pilotos.js';
+import { libreria, matricula, franja, letras } from './pintura.js';
 
 // Junta todas las piezas de un grupo que comparten material en una sola malla.
 export function fundir(grupo) {
@@ -140,24 +141,11 @@ export function crearModelo(tipo = 'scooter', fantasma = false) {
   fundir(dir); const delantera = rueda(dir, P(0, 905)[1] - yd, P(1562, 0)[0] - zd, 0.11, 0.108);
 
   // Piloto: ropa de calle, chaqueta de protección y casco integral
-  const p = new T.Group(); cuerpo.add(p);
-  const chaq = aire || prenda(mono('#a9cf0c', '#202426', '#dfe2e2'), '#3a4043', [0.83, -0.25], [1.35, -0.11], { roughness: 0.75 }), vaq = m('#35506f', { roughness: 0.95, normalMap: relieve }), guante = m('#17191a', { roughness: 0.8 }), bota = m('#dcdad2', { roughness: 0.7 }), limaT = m('#a9cf0c', { roughness: 0.8 }), casc = lacado('#d9dbdc', 0.1), visor = m('#101418', { roughness: 0.06, metalness: 0.7 });
-  const G = (pts, mt, l, n) => pon(p, tripa(pts, l, n), mt);
-  G([[0, 0.83, -0.25, 0.165, 0.13], [0, 0.95, -0.25, 0.15, 0.115], [0, 1.15, -0.2, 0.18, 0.12], [0, 1.3, -0.13, 0.185, 0.105], [0, 1.39, -0.1, 0.075, 0.07]], chaq, 24, 26); G([[0, 0.8, -0.25, 0.168, 0.13], [0, 0.86, -0.25, 0.166, 0.13]], vaq, 22, 5);
-  ambos((s) => {
-    G([[s * 0.09, 0.84, -0.22, 0.09, 0.1], [s * 0.15, 0.86, 0, 0.085, 0.088], [s * 0.19, 0.82, 0.19, 0.063, 0.068]], vaq); G([[s * 0.19, 0.83, 0.18, 0.064, 0.068], [s * 0.2, 0.66, 0.21, 0.06, 0.063], [s * 0.205, 0.44, 0.19, 0.052, 0.056]], vaq);
-    G([[s * 0.205, 0.47, 0.18, 0.046, 0.05], [s * 0.205, 0.4, 0.18, 0.045, 0.05]], bota, 14, 6); G([[s * 0.205, 0.385, 0.14, 0.042, 0.036], [s * 0.208, 0.385, 0.24, 0.048, 0.036], [s * 0.21, 0.372, 0.35, 0.04, 0.025]], bota); pon(p, caja(0.088, 0.018, 0.27), guante, s * 0.207, 0.35, 0.24);
-    G([[s * 0.16, 1.3, -0.13, 0.075, 0.08], [s * 0.26, 1.18, -0.08, 0.063, 0.065], [s * 0.315, 1.07, 0.0, 0.053, 0.055]], chaq); G([[s * 0.315, 1.075, -0.01, 0.054, 0.056], [s * 0.315, 1.065, 0.08, 0.046, 0.046], [s * 0.31, 1.075, 0.13, 0.036, 0.036]], chaq);
-    G([[s * 0.31, 1.075, 0.115, 0.037, 0.034], [s * 0.308, 1.08, 0.165, 0.047, 0.036], [s * 0.305, 1.062, 0.195, 0.042, 0.03]], guante, 14, 8);
-  });
-  const cabeza = new T.Group(); cabeza.position.set(0, 1.53, -0.06); p.add(cabeza);
-  const K = (geo, mt, x, y, z, a, b, c) => { const o = pon(cabeza, geo, mt, x, y, z); o.scale.set(a, b, c); };
-  K(new T.SphereGeometry(0.145, 36, 28), casc, 0, 0, 0, 0.9, 1.02, 1.08); K(new T.SphereGeometry(0.13, 32, 22), casc, 0, -0.06, 0.03, 0.9, 0.78, 1.08); K(new T.SphereGeometry(0.1465, 40, 18, Math.PI * 0.08, Math.PI * 0.84, 1.12, 0.62), visor, 0, 0.005, 0.006, 0.92, 1.02, 1.09);
-  K(new T.TorusGeometry(0.1455, 0.006, 8, 48, Math.PI).rotateY(Math.PI / 2), limaT, 0, 0.003, 0, 1, 1.02, 1.08); pon(cabeza, caja(0.07, 0.014, 0.01), negro, 0, -0.1, 0.153); pon(cabeza, new T.CylinderGeometry(0.095, 0.085, 0.05, 24), negro, 0, -0.135, 0.0); fundir(cabeza); fundir(p);
+  const piloto = crearPiloto({ aire, m, lacado, negro }, { estilo: 'calle', calle: true, color: '#a9cf0c', banda: '#a9cf0c', chaqueta: '#3a4043', ropaOscura: '#202426', claro: '#dfe2e2', pantalon: '#35506f', casco: '#d9dbdc', bota: '#dcdad2', dorsal: '12', cadera: [0.85, -0.25], hombro: [1.335, -0.12], mano: [0.31, 1.045, 0.165], pie: [0.205, 0.36, 0.2], abre: 0.1, tumba: 0.16 }, [0, yd, zd]); cuerpo.add(piloto);
 
   raiz.ver = (e) => {
     raiz.position.set(e.x, e.y, e.z); raiz.rotation.y = e.h; raiz.rotation.x = e.cabeceo ?? 0; cuerpo.rotation.z = e.incl; cuerpo.position.y = Math.abs(Math.sin(e.incl)) * 0.05 + 0.012;
-    trasera.rotation.x = delantera.rotation.x = e.rueda ?? 0; dir.rotation.y = e.manillar ?? 0; p.position.x = -e.incl * 0.08; p.rotation.z = e.incl * 0.1; cabeza.rotation.z = -e.incl * 0.55; cabeza.rotation.y = -e.incl * 0.35;
+    trasera.rotation.x = delantera.rotation.x = e.rueda ?? 0; dir.rotation.y = e.manillar ?? 0; piloto.ver(e);
   };
   return raiz;
 }

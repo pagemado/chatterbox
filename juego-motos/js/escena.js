@@ -6,6 +6,7 @@ import { lienzo, ruido, relieve, ondas, pista, hojas, fachada, encalado, losas, 
 import { fundir } from './moto3d.js';
 import { crearVenta } from './venta.js';
 import { crearHitos } from './hitos.js';
+import { crearRally } from './rally.js';
 import { mural, reloj, VIENTO } from './material.js';
 export { crearModelo } from './moto3d.js';
 
@@ -28,13 +29,17 @@ c=mix(c,nube,m*.94);gl_FragColor=vec4(c,1.);
   o.frustumCulled = false; return o;
 }
 
+// Arena: rizos del viento que se pierden con la distancia, y orilla mojada con espuma que va y viene.
+const RIZOS = 'float rz=(wP.x*.45+wP.z*.9)*9.+texture2D(uN,wP.xz*.03).r*26.;w+=vec3(.45,0.,.9)*cos(rz)*.3*exp(-distance(cameraPosition,wP)*.045)*(1.-roca);';
+const ORILLA = (y) => `float ho=wP.y-(${y.toFixed(2)})+(g2.r-.5)*.5,ola=sin(uT*.55+g1.g*9.)*.22;diffuseColor.rgb*=mix(1.,.5,smoothstep(1.,.25,ho-ola));
+float esp=smoothstep(.2,.0,abs(ho-.28-ola))*smoothstep(.35,.62,g3.g*.6+g2.b*.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.96,.95),clamp(esp*1.5,0.,.95));`;
 // Terreno con hierba, tierra y roca caliza según la pendiente, mezcladas en el sombreador.
 function materialTerreno(d) {
   const m = mat('#fff', { roughness: 0.96 });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uN: { value: ruido }, uR: { value: relieve }, h1: { value: new T.Color(d.hierba[0]) }, h2: { value: new T.Color(d.hierba[1]) }, ro: { value: new T.Color(d.roca) } });
+    Object.assign(s.uniforms, { uT: reloj, uN: { value: ruido }, uR: { value: relieve }, h1: { value: new T.Color(d.hierba[0]) }, h2: { value: new T.Color(d.hierba[1]) }, ro: { value: new T.Color(d.roca) } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wP,wN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwP=position;wN=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n#define SOLXZ vec2(.81,-.586)\nvarying vec3 wP,wN;uniform sampler2D uN,uR;uniform vec3 h1,h2,ro;float roca;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n#define SOLXZ vec2(.81,-.586)\nvarying vec3 wP,wN;uniform float uT;uniform sampler2D uN,uR;uniform vec3 h1,h2,ro;float roca;')
       .replace('#include <color_fragment>', `vec3 g1=texture2D(uN,wP.xz*.006).rgb,g2=texture2D(uN,wP.xz*.045).rgb,g3=texture2D(uN,wP.xz*.35).rgb;
 vec3 an=abs(normalize(wN));vec2 pv=an.x>an.z?wP.zy:wP.xy;vec3 rk=texture2D(uN,pv*vec2(.02,.05)).rgb,rk2=texture2D(uN,pv*.16).rgb;
 roca=smoothstep(.2,.42,1.-normalize(wN).y+(g2.r-.5)*.34+max(0.,wP.y-60.)*.0016);
@@ -44,7 +49,8 @@ float gr=smoothstep(.52,.62,texture2D(uN,pv*vec2(.085,.02)).g);pi*=1.-.42*gr*roc
 // Matorral en rodales, con una cara al sol y otra en sombra para que tenga bulto
 vec2 mq=wP.xz*.05+wP.y*.01;float ma1=texture2D(uN,wP.xz*.0045).g,mb=texture2D(uN,mq).g,mc=texture2D(uN,mq+SOLXZ*.012).g,mt=smoothstep(.535,.6,mb*.72+ma1*.3)*smoothstep(.25,.5,abs(normalize(wN).y))*smoothstep(.998,.95,normalize(wN).y);
 float luz=clamp(.5+(mb-mc)*5.,0.,1.);diffuseColor.rgb=mix(mix(hi,pi,roca),mix(vec3(.022,.036,.016),vec3(.115,.14,.062),luz)*(.7+g3.r*.6),mt*.9);`)
-      .replace('#include <normal_fragment_maps>', `vec3 e=texture2D(uR,wP.xz*.3).xyz*2.-1.;vec3 e2=texture2D(uR,pv*.045).xyz*2.-1.;vec3 w=vec3(e.x,0.,e.y)*.5*(1.-roca)+(an.x>an.z?vec3(0.,e2.y,e2.x):vec3(e2.x,e2.y,0.))*1.1*roca;normal=normalize(normal+(viewMatrix*vec4(w,0.)).xyz);`);
+      .replace('roca=smoothstep(', d.arena ? 'roca=.3*smoothstep(' : 'roca=smoothstep(').replace('mt*.9);', d.arena ? `mt*.5);${ORILLA(d.agua)}` : 'mt*.9);')
+      .replace('#include <normal_fragment_maps>', `vec3 e=texture2D(uR,wP.xz*.3).xyz*2.-1.;vec3 e2=texture2D(uR,pv*.045).xyz*2.-1.;vec3 w=vec3(e.x,0.,e.y)*.5*(1.-roca)+(an.x>an.z?vec3(0.,e2.y,e2.x):vec3(e2.x,e2.y,0.))*1.1*roca;${d.arena ? RIZOS : ''}normal=normalize(normal+(viewMatrix*vec4(w,0.)).xyz);`);
   };
   return m;
 }
@@ -117,9 +123,9 @@ function plantar(g, c, tipo, tactil) {
       const w = c.cerca(x, z, i); o.position.set(x, c.suelo(x, z, w), z); if (c.def.agua !== undefined && o.position.y < c.def.agua) continue; o.rotation.set(0, r() * 6.3, 0); o.scale.setScalar(e0 + r() * (e1 - e0)); o.updateMatrix(); u++; k.push({ m: o.matrix.clone(), c: tinte(q).clone() }); }
     repartir(g, geo, m, k, { zona: 90 });
   };
-  const h1 = new T.Color(c.def.hierba[0]), h2 = new T.Color(c.def.hierba[1]), seca = new T.Color(c.def.lluvia ? '#5d6a3c' : '#8d8052');
-  suelto(mata, materialHojas(hojas.hierba()), tactil ? 2400 : 11000, 1.3, 20, 0.5, 1.5, (q) => q.copy(h1).lerp(h2, r()).lerp(seca, 0.25 + r() * 0.4).multiplyScalar(1.5));
-  suelto(piedra, mat(c.def.roca, { normalMap: relieve, roughness: 0.95 }), 420, 1.3, 14, 0.25, 1.9, (q) => q.setScalar(0.65 + r() * 0.4));
+  const h1 = new T.Color((c.def.mata ?? c.def.hierba)[0]), h2 = new T.Color((c.def.mata ?? c.def.hierba)[1]), seca = new T.Color(c.def.lluvia ? '#5d6a3c' : '#8d8052');
+  suelto(mata, materialHojas(hojas.hierba()), (tactil ? 2400 : 11000) * (c.def.arena ? 0.4 : 1), c.def.arena ? 2.6 : 1.3, c.def.arena ? 30 : 20, 0.5, 1.5, (q) => q.copy(h1).lerp(h2, r()).lerp(seca, 0.25 + r() * 0.4).multiplyScalar(1.5));
+  suelto(piedra, mat(c.def.roca, { normalMap: relieve, roughness: 0.95 }), c.def.arena ? 120 : 420, 1.3, 14, 0.25, 1.9, (q) => q.setScalar(0.65 + r() * 0.4));
 }
 
 function pueblo(g, c, tactil) {
@@ -196,9 +202,10 @@ export function crearMundo(c, tactil) {
 vec2 gn=texture2D(uB,wM.xz*GR).xy*2.-1.;normal=normalize(normal+(viewMatrix*vec4(gn.x,0.,-gn.y,0.)).xyz*${moja ? '.22' : '.6'});`).replaceAll('GR', '.62').replace('#include <map_fragment>', `#include <map_fragment>
 diffuseColor.rgb*=mix(1.,texture2D(uA,wM.xz*.62).g/textureLod(uA,vec2(.5),9.).g,${tierra ? '.55' : '.75'});
 float a1=texture2D(uN,wM.xz*.017).r,a2=texture2D(uN,wM.xz*.083).g,a3=texture2D(uN,wM.xz*.9).b,x1=(vMapUv.x-.27)*13.,x2=(vMapUv.x-.73)*13.,rod=exp(-x1*x1)+exp(-x2*x2);
-diffuseColor.rgb*=.66+a1*.36+a2*.22+a3*.12;diffuseColor.rgb*=1.-rod*${tierra ? '.2' : '.13'}*(.5+a2);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.02,.86),smoothstep(.47,.5,abs(vMapUv.x-.5))*.8);`);
+diffuseColor.rgb*=.66+a1*.36+a2*.22+a3*.12;diffuseColor.rgb*=1.-rod*${tierra ? '.2' : '.13'}*(.5+a2);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.02,.86),smoothstep(.47,.5,abs(vMapUv.x-.5))*.8);${d.arena ? 'vec3 are=vec3(.61,.44,.2)*(.74+a3*.3+a2*.22);float orl=abs(vMapUv.x-.5)+(a2-.5)*.22+(a3-.5)*.08;diffuseColor.rgb=mix(diffuseColor.rgb,are,clamp(.3+.35*smoothstep(.45,.62,a1)+smoothstep(.34,.47,orl)-rod*.18,0.,1.));' : ''}`);
     if (moja) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float charco=smoothstep(.44,.6,texture2D(uN,vMapUv*.37).r);float roughnessFactor=mix(.5,.07,charco);diffuseColor.rgb*=mix(.85,.5,charco);');
   };
+  if (d.arena) ma.color.setRGB(1.5, 1.6, 1.75);
   recibe(perfil(c, [[-hw, 0.02, 0], [hw, 0.02, 1]]), ma); ma.userData.grano = [ar, arN];
   // Parches de asfalto y tapas de registro, cada uno en su sitio y sin repetirse
   if (!tierra) {
@@ -208,12 +215,12 @@ diffuseColor.rgb*=.66+a1*.36+a2*.22+a3*.12;diffuseColor.rgb*=1.-rod*${tierra ? '
     if (tapas.length) { const q = new T.Object3D(), dib = lienzo(128, 128, (g) => { g.fillStyle = '#4b4c4d'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#737475'; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { g.save(); g.translate(8 + x * 14, 8 + y * 14); g.rotate((x + y) % 2 ? 0.8 : -0.8); g.fillRect(-5, -1.6, 10, 3.2); g.restore(); } g.lineWidth = 7; g.strokeStyle = '#2b2c2d'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.stroke(); }), mm = new T.InstancedMesh(new T.CircleGeometry(0.36, 24).rotateX(-Math.PI / 2), mat('#fff', { map: dib, normalMap: relieveDe(dib, 2), metalness: 0.55, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2 }), tapas.length);
       tapas.forEach(([i, x], k) => { const a = c.p[i], b = c.p[(i + 1) % c.N], h = c.rumbo[i]; q.position.set(a.x + Math.cos(h) * x, a.y + 0.03, a.z - Math.sin(h) * x); q.rotation.set(-Math.atan2(b.y - a.y, c.paso), h, 0, 'YXZ'); q.updateMatrix(); mm.setMatrixAt(k, q.matrix); }); mm.receiveShadow = true; mm.frustumCulled = false; g.add(mm); }
   }
-  const arcen = mat(tierra ? '#8b6a47' : '#85765f', { map: null, normalMap: relieve, roughness: 1 });
+  const arcen = mat(d.arena ? '#cdb17c' : tierra ? '#8b6a47' : '#85765f', { map: null, normalMap: relieve, roughness: 1 });
   recibe(perfil(c, [[-hw - 6, -1.15], [-hw - 1.6, -0.06], [-hw, 0.012]], null, 3), arcen); recibe(perfil(c, [[hw, 0.012], [hw + 1.6, -0.06], [hw + 6, -1.15]], null, 3), arcen);
 
   // Aceras, quitamiedos (o cerca de madera en tierra) y sus postes
-  const acera = junto0(mat('#fff', { map: losas() }), hw), bordillo = mat('#cfcbc0', { normalMap: relieve, normalScale: new T.Vector2(0.2, 0.2) }), chapa = mat('#aab0b3', { metalness: 0.85, roughness: 0.42, side: T.DoubleSide, normalMap: relieve, normalScale: new T.Vector2(0.15, 0.15) }), palo = mat('#8a6a4c', { map: corteza(), roughness: 1, side: T.DoubleSide });
-  if (c.casas.length) { recibe(perfil(c, [[hw + 0.45, 0.15], [hw + 12.6, 0.15], [hw + 12.7, -4]], c.enCasas, 2), acera); recibe(perfil(c, [[hw - 0.02, -0.02], [hw + 0.3, 0.15], [hw + 0.45, 0.155]], c.enCasas, 2), bordillo); recibe(perfil(c, [[-hw - 12.7, -4], [-hw - 12.6, 0.15], [-hw - 0.45, 0.15]], c.enCasas, 2), acera); recibe(perfil(c, [[-hw - 0.45, 0.155], [-hw - 0.3, 0.15], [-hw + 0.02, -0.02]], c.enCasas, 2), bordillo); }
+  const acera = junto0(mat(d.arena ? '#c9a273' : '#fff', { map: losas() }), hw), bordillo = mat('#cfcbc0', { normalMap: relieve, normalScale: new T.Vector2(0.2, 0.2) }), chapa = mat('#aab0b3', { metalness: 0.85, roughness: 0.42, side: T.DoubleSide, normalMap: relieve, normalScale: new T.Vector2(0.15, 0.15) }), palo = mat('#8a6a4c', { map: corteza(), roughness: 1, side: T.DoubleSide });
+  if (d.casas?.length) { recibe(perfil(c, [[hw + 0.45, 0.15], [hw + 12.6, 0.15], [hw + 12.7, -4]], c.enCasas, 2), acera); recibe(perfil(c, [[hw - 0.02, -0.02], [hw + 0.3, 0.15], [hw + 0.45, 0.155]], c.enCasas, 2), bordillo); recibe(perfil(c, [[-hw - 12.7, -4], [-hw - 12.6, 0.15], [-hw - 0.45, 0.15]], c.enCasas, 2), acera); recibe(perfil(c, [[-hw - 0.45, 0.155], [-hw - 0.3, 0.15], [-hw + 0.02, -0.02]], c.enCasas, 2), bordillo); }
   const postes = [];
   for (const l of [0, 1]) {
     const s = l ? 1 : -1, x = hw + 1.45, hay = (i) => c.valla[l][i], orden = (v) => (l ? v : v.reverse());
@@ -223,9 +230,10 @@ diffuseColor.rgb*=.66+a1*.36+a2*.22+a3*.12;diffuseColor.rgb*=1.-rod*${tierra ? '
   }
   const o = new T.Object3D(), pk = new T.InstancedMesh(tierra ? new T.CylinderGeometry(0.07, 0.08, 1.9, 8) : new T.BoxGeometry(0.1, 1.5, 0.06), tierra ? palo : chapa, postes.length); postes.forEach(([i, x], k) => { const r = c.rumbo[i]; o.position.set(c.p[i].x + Math.cos(r) * x, c.p[i].y + (tierra ? 0.12 : 0), c.p[i].z - Math.sin(r) * x); o.rotation.y = r; o.updateMatrix(); pk.setMatrixAt(k, o.matrix); }); pk.castShadow = true; pk.frustumCulled = false; g.add(pk);
 
-  if (d.agua !== undefined) { const n = ondas.clone(); n.repeat.set(150, 150); n.needsUpdate = true; const w = recibe(new T.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), mat('#21443f', { roughness: 0.06, metalness: 0.1, normalMap: n, normalScale: new T.Vector2(0.35, 0.35), envMapIntensity: 1.4 })); w.position.y = d.agua; g.agua = n; }
+  if (d.agua !== undefined) { const n = ondas.clone(); n.repeat.set(d.mar ? 300 : 150, d.mar ? 300 : 150); n.needsUpdate = true; const w = recibe(new T.PlaneGeometry(d.mar ? 2400 : 700, d.mar ? 2400 : 700).rotateX(-Math.PI / 2), mat(d.mar ? '#12708a' : '#21443f', { roughness: 0.06, metalness: 0.1, normalMap: n, normalScale: new T.Vector2(0.35, 0.35), envMapIntensity: 1.4 })); w.position.y = d.agua; g.agua = n; }
   if (c.casas.length) pueblo(g, c, tactil);
   g.ventas = c.locales.map((l) => crearVenta(c, l, tactil)); g.add(...g.ventas);
+  if (d.rally) g.add(g.rally = crearRally(c, tactil));
   g.hitos = crearHitos(c, tactil); g.add(g.hitos); plantar(g, c, d.arbol, tactil);
 
   // Vallas publicitarias, paneles de curva, cartel del pueblo y salida
@@ -248,7 +256,7 @@ diffuseColor.rgb*=.66+a1*.36+a2*.22+a3*.12;diffuseColor.rgb*=1.-rod*${tierra ? '
   for (const o of g.children) if (o.isInstancedMesh && o.frustumCulled) { o.computeBoundingSphere(); trozos.push([o, o.boundingSphere, o.geometry.attributes.position.count < 20 ? 110 : 1e9]); }
   // Lo que la niebla ya tapa no se dibuja; las matas de hierba, solo cerca.
   g.alcance = (k) => { vista = (d.lluvia ? 480 : 900) * k; };
-  g.paso = (dt, camara) => { t += dt; for (const [o, e, max] of trozos) o.visible = e.center.distanceTo(camara.position) - e.radius < Math.min(max, vista); reloj.value = t; g.ventas.forEach((v) => v.paso(t, camara, dt)); g.hitos.paso?.(t); g.cielo.position.copy(camara.position); g.cielo.material.uniforms.t.value = t; if (g.agua) g.agua.offset.set(t * 0.03, t * 0.05); g.lluvia?.forEach((l, i) => l.position.set(camara.position.x, camara.position.y - 6 - ((t * 19 + i * 18) % 36) + 18, camara.position.z)); };
+  g.paso = (dt, camara) => { t += dt; for (const [o, e, max] of trozos) o.visible = e.center.distanceTo(camara.position) - e.radius < Math.min(max, vista); reloj.value = t; g.ventas.forEach((v) => v.paso(t, camara, dt)); g.hitos.paso?.(t); g.rally?.paso(t); g.cielo.position.copy(camara.position); g.cielo.material.uniforms.t.value = t; if (g.agua) g.agua.offset.set(t * 0.03, t * 0.05); g.lluvia?.forEach((l, i) => l.position.set(camara.position.x, camara.position.y - 6 - ((t * 19 + i * 18) % 36) + 18, camara.position.z)); };
   return g;
 }
 

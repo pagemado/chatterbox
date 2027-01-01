@@ -10,9 +10,10 @@ export const PATROCINADORES = [
 // punta: velocidad máxima (m/s). tira: aceleración. agarre y tierra: cuánto se pega en asfalto y en pista de tierra.
 export const MOTOS = [
   { id: 'scooter', nombre: 'Lince', clase: 'Scooter', punta: 41, tira: 14.5, agarre: 1, tierra: 1, tope: 180, lema: 'Fácil y noble. Para aprenderse el circuito.' },
-  { id: 'trail', nombre: 'Cabra', clase: 'Trail', punta: 48, tira: 17, agarre: 1.03, tierra: 1.2, tope: 200, lema: 'La reina de la tierra.' },
+  { id: 'trail', nombre: 'Cabra', clase: 'Trail', punta: 48, tira: 17, agarre: 1.03, tierra: 1.2, tope: 200, lema: 'Cómoda en todas partes.' },
   { id: 'naked', nombre: 'Tábano', clase: 'Naked', punta: 54, tira: 20, agarre: 1.1, tierra: 0.98, tope: 220, lema: 'Nervio puro al salir de las curvas.' },
   { id: 'deportiva', nombre: 'Mil R', clase: 'Deportiva', punta: 62, tira: 22.5, agarre: 1.17, tierra: 0.9, tope: 260, lema: 'La más rápida en asfalto.' },
+  { id: 'rally', nombre: 'Fénec', clase: 'Rally', punta: 51, tira: 20.5, agarre: 0.97, tierra: 1.32, tope: 210, lema: 'La reina de la arena y los saltos.' },
 ];
 
 // trazo: vértices del recorrido [x, z, altura, radio de la curva], en metros. salida: dónde está la meta (0 a 1).
@@ -52,5 +53,17 @@ export const CIRCUITOS = [
     locales: [{ en: 0.045, lado: -1, tipo: 'mercado', genero: 'setas', nombre: 'SETAS Y MIEL' }, { en: 0.655, lado: 1, tipo: 'venta', nombre: 'VENTA EL PINAR' }, { en: 0.662, lado: -1, tipo: 'casa', nombre: 'CASA FORESTAL' }],
     acento: '#b4d67c', cielo: ['#3d7dbb', '#dbe6e2'], nubes: 0.5, sol: '#fff0cf', luz: 3.3, niebla: '#bfcfcb',
     hierba: ['#566f33', '#8b8848'], roca: '#98917f', pista: 'tierra', arbol: 'pino', arboles: 520,
+  },
+  {
+    // Tramo de rally. mar: a partir de qué z baja la playa. badenes: tramos con olas de arena. rally: arcos, público, banderas y notas del copiloto.
+    id: 'bolonia1', nombre: 'Bolonia', firme: 'Rally por las dunas',
+    lema: 'Playa a fondo, dunas, seis saltos y notas de copiloto.',
+    trazo: [[-225, -128, 2.2, 42], [222, -132, 2.2, 40], [240, -12, 9, 42], [135, 22, 15, 30], [172, 118, 22, 36], [62, 168, 28, 42], [8, 62, 19, 30], [-62, 142, 13, 36], [-182, 148, 9, 46], [-128, 32, 8, 34], [-232, -22, 5, 38]], salida: 0.055,
+    ancho: 7, agarre: 0.84, relieve: 15, sierra: 95, saltos: [0.118, 0.178, 0.303, 0.508, 0.655, 0.919], badenes: [[0.208, 0.238], [0.846, 0.878]], casas: [[0.046, 0.0685]],
+    agua: 0, mar: -158, arena: true, rally: true,
+    hitos: [{ tipo: 'ruinas', x: 78, z: -93, r: 15, nombre: 'RUINAS ROMANAS' }, { tipo: 'campamento', x: -118, z: -98, r: 14, nombre: 'ASISTENCIA' }, { tipo: 'parapente', x: 20, z: 40, r: 0 }],
+    locales: [{ en: 0.0475, lado: 1, tipo: 'venta', nombre: 'CHIRINGUITO LEVANTE' }, { en: 0.0475, lado: -1, tipo: 'mercado', nombre: 'FRUTA FRESCA' }],
+    acento: '#f2a53c', cielo: ['#2a78c2', '#d5e6ee'], nubes: 0.3, sol: '#fff0cf', luz: 3.7, niebla: '#cfdde0',
+    hierba: ['#cdb17c', '#dcc595'], mata: ['#7f8a4a', '#a99c5a'], roca: '#d8bd8a', pista: 'tierra', arbol: 'pino', arboles: 190,
   },
 ];

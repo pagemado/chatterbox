@@ -44,10 +44,10 @@ export const letras = (g, txt, x, y, alto, color, borde, giro = 0) => { g.save()
 export const matricula = () => lienzo(256, 192, (g) => { g.fillStyle = '#efeee8'; g.fillRect(0, 0, 256, 192); g.strokeStyle = '#222'; g.lineWidth = 7; g.strokeRect(6, 6, 244, 180); g.fillStyle = '#1b4aa0'; g.fillRect(10, 10, 34, 172); g.fillStyle = '#1a1a1a'; g.textAlign = 'center'; g.font = '800 74px Saira,sans-serif'; g.fillText('0956', 148, 86); g.fillText('RST', 148, 162); });
 const costura = (g, X, Y, pts, c = 'rgba(0,0,0,.5)') => { g.strokeStyle = c; g.lineWidth = 2.5; g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1]))); g.stroke(); };
 // Diseño de la ropa: base, color de hombros y franjas.
-export const mono = (banda, oscuro, claro) => (g, X, Y, espalda) => {
+export const mono = (banda, oscuro, claro, dorsal = '7') => (g, X, Y, espalda) => {
   const zona = (p, c) => { g.fillStyle = c; for (const s of [1, -1]) { g.beginPath(); for (const [x, y] of p) g.lineTo(X(x * s), Y(y)); g.closePath(); g.fill(); } };
   zona([[0.1, 1.5], [0.42, 1.5], [0.42, 0.62], [0.2, 0.78], [0.12, 1.02]], oscuro); zona([[0.42, 0.62], [0.2, 0.78], [0.12, 1.02], [0.1, 1.02], [0.185, 0.72], [0.42, 0.54]], banda); zona([[0.42, 0.5], [0.19, 0.66], [0.19, 0.63], [0.42, 0.46]], claro);
   zona([[0.13, -0.3], [0.2, -0.3], [0.2, 0.55], [0.15, 0.5]], oscuro); zona([[0.125, -0.3], [0.135, -0.3], [0.155, 0.5], [0.147, 0.5]], banda);
-  if (espalda) { letras(g, 'RASANTE', X(0), Y(0.66), 44, claro, oscuro); letras(g, '7', X(0), Y(0.33), 118, banda, claro); costura(g, X, Y, [[-0.17, 0.1], [0, 0.06], [0.17, 0.1]]); } else { costura(g, X, Y, [[0, -0.3], [0, 1.1]], 'rgba(200,200,200,.5)'); letras(g, 'RASANTE', X(0), Y(0.72), 26, claro); }
+  if (espalda) { letras(g, 'RASANTE', X(0), Y(0.66), 44, claro, oscuro); letras(g, dorsal, X(0), Y(0.33), 118, banda, claro); costura(g, X, Y, [[-0.17, 0.1], [0, 0.06], [0.17, 0.1]]); } else { costura(g, X, Y, [[0, -0.3], [0, 1.1]], 'rgba(200,200,200,.5)'); letras(g, 'RASANTE', X(0), Y(0.72), 26, claro); }
   for (const s of [1, -1]) costura(g, X, Y, [[0.1 * s, 1], [0.12 * s, 0.7], [0.19 * s, 0.56]]);
 };

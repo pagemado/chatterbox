@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { notas } from './rally.js';
 import { NOMBRE, CIRCUITOS, MOTOS } from './config.js';
 import { crearCircuito, crearMoto, piloto } from './sim.js';
 import * as online from './online.js';
@@ -31,8 +32,8 @@ let c, moto, mundo, fase = 'menu', previa = 'carrera', t = 0, cuenta = 0, traza 
 const mirada = new T.Vector3(), pmrem = new T.PMREMGenerator(render), panel = crearPanel($('panel'));
 let ambiente;
 
-const tirar = (g) => g?.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material ?? []].flat()) { for (const v of [...Object.values(m), m.userData.mapa, ...(m.userData.grano ?? [])]) if (v?.isTexture) v.dispose(); m.dispose(); } });
-function montar(tipo, fantasma) { const g = crearModelo(tipo, fantasma); g.tipo = tipo; escena.add(g); return g; }
+const tirar = (g) => g?.traverse((o) => { o.geometry?.dispose(); o.skeleton?.dispose(); for (const m of [o.material ?? []].flat()) { for (const v of [...Object.values(m), m.userData.mapa, ...(m.userData.grano ?? [])]) if (v?.isTexture) v.dispose(); m.dispose(); } });
+function montar(tipo, fantasma) { const g = crearModelo(tipo, fantasma); g.tipo = tipo; g.campo = tipo === 'trail' || tipo === 'rally'; escena.add(g); return g; }
 function ponerMoto(m) {
   mod = m; guardar('moto', m.id); au?.motor.tipo(m.id); ajustarPanel(m); if (modelo) { escena.remove(modelo); tirar(modelo); } modelo = montar(m.id, false);
   if (c) { const a = moto.avance; moto = crearMoto(c, m); moto.colocar(a); dibujarMenu(); }
@@ -47,7 +48,7 @@ function cargar(i) {
   c = crearCircuito(d); moto = crearMoto(c, mod); mundo = crearMundo(c, tactil);
   const e = new T.Scene(), suelo = new T.Mesh(new T.CircleGeometry(900, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: new T.Color(d.hierba[0]).multiplyScalar(0.5) })); suelo.position.y = -20; e.add(mundo.cielo, suelo);
   ambiente?.dispose(); ambiente = pmrem.fromScene(e, 0, 0.1, 1500); escena.environment = ambiente.texture; escena.environmentIntensity = 0.7; mundo.add(mundo.cielo); escena.add(mundo);
-  { const lejos = NIVELES[nivel][3]; escena.fog = new T.Fog(d.niebla, d.lluvia ? 45 : 130, (d.lluvia ? 480 : 900) * lejos); mundo.alcance(lejos); } sol.color.set(d.sol); sol.intensity = d.luz * 1.18; cielo.color.set(d.cielo[1]).lerp(new T.Color('#fff1dc'), 0.25); cielo.groundColor.set(d.hierba[1]); polvo.color(d.lluvia ? '#dfe8ec' : d.pista === 'tierra' ? '#b08a62' : '#c9c2b4');
+  { const lejos = NIVELES[nivel][3]; escena.fog = new T.Fog(d.niebla, d.lluvia ? 45 : 130, (d.lluvia ? 480 : 900) * lejos); mundo.alcance(lejos); } sol.color.set(d.sol); sol.intensity = d.luz * 1.18; cielo.color.set(d.cielo[1]).lerp(new T.Color('#fff1dc'), 0.25); cielo.groundColor.set(d.hierba[1]); lista = d.rally ? notas(c) : []; ultimaNota = ''; $('nota').hidden = true; polvo.color(d.lluvia ? '#dfe8ec' : d.arena ? '#e0c898' : d.pista === 'tierra' ? '#b08a62' : '#c9c2b4');
   document.documentElement.style.setProperty('--acento', d.acento);
   record = leer('record:' + d.id, null);
   moto.colocar(20); dibujarMenu(); dibujarMapa(); calentar();
@@ -229,6 +230,21 @@ function simular(dt) {
 const enMenu = () => fase === 'menu' || fase === 'fin' || fase === 'tabla';
 // En el suelo, cada rueda descansa sobre su propio punto: ni se hunde en bordillos ni flota en rampas.
 const EJE = 0.68, pie = { y: 0, cabeceo: 0 };
+// Postura de quien pilota: de pie en tierra y en los saltos, echado adelante a fondo, atrás al frenar, y las rodillas amortiguan.
+let bote = 0, vBote = 0; Object.assign(ver, { alza: 0, echado: 0, bote: 0 });
+function postura(dt, gas, frena) {
+  if (moto.caida > 1.5) vBote = -Math.min(1.6, moto.caida * 0.16);
+  for (let q = Math.min(dt, 0.05); q > 0; q -= 1 / 120) { const h = Math.min(q, 1 / 120); vBote += (-170 * bote - 15 * vBote) * h; bote += vBote * h; } bote = Math.max(-0.12, Math.min(0.06, bote));
+  const pies = !moto.suelo || ((modelo.campo && c.def.pista === 'tierra') && moto.vel > 7) ? 1 - 0.55 * Math.min(1, Math.max(0, Math.abs(ver.incl) - 0.3) * 3) : 0, lanza = frena ? -1 : gas > 0.6 && Math.abs(ver.incl) < 0.3 ? T.MathUtils.smoothstep(ver.vel / mod.punta, 0.35, 0.75) : 0;
+  ver.alza += (pies - ver.alza) * (1 - Math.exp(-dt * 7)); ver.echado += (lanza - ver.echado) * (1 - Math.exp(-dt * 4)); ver.bote = bote + (c.def.pista === 'tierra' && moto.suelo ? Math.sin(ver.rueda * 0.9) * 0.006 * Math.min(1, ver.vel / 20) : 0);
+}
+// Notas del copiloto en los tramos de rally
+let lista = [], ultimaNota = '';
+function copiloto() {
+  const a = ((moto.avance % c.largo) + c.largo) % c.largo, n = lista.find((q) => q.hasta > a && q.en - a < 30 + moto.vel * 3.2), d = n ? Math.max(0, Math.round((n.en - a) / 10) * 10) : 0, id = n ? n.tipo + n.en + '/' + d : '';
+  if (id === ultimaNota) return; ultimaNota = id; $('nota').hidden = !n; if (!n) return;
+  $('nota').className = n.tipo + (n.n < 3 || n.horquilla ? ' dura' : ''); $('notaN').textContent = n.n ?? '!'; $('notaT').textContent = n.tipo === 'salto' ? 'Salto' : n.tipo === 'badenes' ? 'Badenes' : (n.horquilla ? 'Horquilla ' : '') + (n.tipo === 'izq' ? 'izquierda' : 'derecha'); $('notaD').textContent = d ? d + ' m' : 'ya';
+}
 function apoyada() {
   if (!ver.suelo) return ver;
   const alto = (k) => { const x = ver.x + Math.sin(ver.h) * k, z = ver.z + Math.cos(ver.h) * k; return c.suelo(x, z, c.cerca(x, z, moto.idx)); }, a = alto(EJE), b = alto(-EJE);
@@ -254,7 +270,7 @@ function cuadro(ahora) {
   mezclar(fase === 'carrera' || enMenu() ? acum / PASO : 1);
   if (fase !== 'pausa') {
     if (moto.suelo && moto.vel > 8 && Math.random() < dt * ((moto.fuera ? 40 : 0) + (c.def.agarre < 0.9 ? moto.vel * 0.9 : 0))) polvo.echa(moto.x - Math.sin(moto.h) * 0.8, moto.y, moto.z - Math.cos(moto.h) * 0.8);
-    polvo.paso(dt); const ap = apoyada(); modelo.ver(ap); mancha.position.set(ver.x, (moto.suelo ? ap.y : c.suelo(ver.x, ver.z, c.cerca(ver.x, ver.z, moto.idx))) + 0.04, ver.z); mancha.rotation.set(moto.suelo ? ap.cabeceo : 0, ver.h, 0, 'YXZ'); if (sombra?.visible) verFantasma();
+    polvo.paso(dt); postura(dt, enMenu() ? 0.5 : gas, teclas.has('freno') && !enMenu()); if (lista.length && !enMenu()) copiloto(); const ap = apoyada(); modelo.ver(ap); mancha.position.set(ver.x, (moto.suelo ? ap.y : c.suelo(ver.x, ver.z, c.cerca(ver.x, ver.z, moto.idx))) + 0.04, ver.z); mancha.rotation.set(moto.suelo ? ap.cabeceo : 0, ver.h, 0, 'YXZ'); if (sombra?.visible) verFantasma();
     if (enMenu()) {
       orbita += dt * 0.16; const a = ver.h - 1.5 + Math.sin(orbita) * 0.6, D = camara.aspect < 1 ? 5.2 : 3.7;
       camara.position.set(ver.x + Math.sin(a) * D, ver.y + 1.15, ver.z + Math.cos(a) * D); camara.fov = 50;
@@ -306,4 +322,4 @@ $('son').onclick = $('son2').onclick = () => { sonido = !sonido; guardar('sonido
 document.body.classList.toggle('tactil', tactil); $('marca').textContent = NOMBRE;
 await document.fonts.load('800 40px Saira').catch(() => {});
 ponerMoto(mod); cargar(0); pantalla('menu'); requestAnimationFrame(cuadro);
-if (location.hash === '#prueba') window.prueba = { teclas, piloto, get c() { return c; }, get moto() { return moto; }, get fase() { return fase; }, get modelo() { return modelo; }, caja, get nivel() { return nivel; }, SOL, get t() { return t; }, cargar, empezar, render, pintar, ponerMoto, MOTOS, get mundo() { return mundo; }, camara: (k) => { mezclar(1); ponerCamara(k); }, cam: camara, apoyada: () => { mezclar(1); return apoyada(); }, ver, previo, get acum() { return acum; }, escena, sol, ya() { cuenta = 0.001; } };
+if (location.hash === '#prueba') window.prueba = { teclas, piloto, get c() { return c; }, get moto() { return moto; }, get fase() { return fase; }, get modelo() { return modelo; }, caja, get nivel() { return nivel; }, SOL, get t() { return t; }, cargar, empezar, render, pintar, ponerMoto, MOTOS, get mundo() { return mundo; }, camara: (k) => { mezclar(1); ponerCamara(k); }, cam: camara, postura, apoyada: () => { mezclar(1); return apoyada(); }, ver, previo, get acum() { return acum; }, escena, sol, ya() { cuenta = 0.001; } };

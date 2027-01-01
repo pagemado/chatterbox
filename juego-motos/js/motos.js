@@ -1,17 +1,27 @@
 // Las motos de marchas: trail, naked y deportiva. Diseños propios, sin marcas. Medidas en metros: [z hacia delante, y hacia arriba].
 import * as T from 'three';
-import { relieve, lienzo } from './texturas.js';
 import { fundir, tripa, plastico, casco as curva } from './moto3d.js';
-import { libreria, prenda, mono, franja, letras } from './pintura.js';
+import { lienzo } from './texturas.js';
+import { crearPiloto } from './pilotos.js';
+import { libreria, franja, letras } from './pintura.js';
 
 const FICHA = {
-  trail: { color: '#e3a70f', segundo: '#23272a', llanta: '#c08a1c', R: [0.325, 0.345], ancho: [0.14, 0.105], radios: 16, eje: [-0.72, 0.76], pipa: [0.4, 1.06], chaqueta: '#3c4038', banda: '#e3a70f', pantalon: '#33363a', casco: '#e9e7df', cadera: [0.97, -0.24], hombro: [1.47, -0.1], mano: [0.35, 1.2, 0.34], rodilla: [0.22, 0.86, 0.2], pie: [0.19, 0.42, -0.03] },
-  naked: { color: '#d8481c', segundo: '#1d2022', llanta: '#202325', R: [0.315, 0.305], ancho: [0.18, 0.12], radios: 5, eje: [-0.69, 0.71], pipa: [0.37, 0.95], chaqueta: '#22262a', banda: '#d8481c', pantalon: '#39495e', casco: '#26292c', cadera: [0.87, -0.3], hombro: [1.31, 0.02], mano: [0.33, 1.04, 0.36], rodilla: [0.2, 0.78, 0.1], pie: [0.17, 0.4, -0.2] },
-  deportiva: { color: '#eef0f2', segundo: '#15181b', llanta: '#191b1d', R: [0.318, 0.305], ancho: [0.19, 0.12], radios: 5, eje: [-0.69, 0.7], pipa: [0.38, 0.9], chaqueta: '#e9ecef', banda: '#1d5fc0', claro: '#d01f2d', pantalon: '#17191b', casco: '#f2f4f5', cadera: [0.9, -0.36], hombro: [1.19, 0.06], mano: [0.25, 0.88, 0.38], rodilla: [0.21, 0.74, 0.03], pie: [0.16, 0.44, -0.33] },
+  rally: { estilo: 'campo', dorsal: '27', alza: 0.15, lente: '#d8761c', guante: '#e8e4d8', color: '#0e8a93', segundo: '#1c2124', llanta: '#1a1c1e', R: [0.33, 0.355], ancho: [0.14, 0.1], radios: 18, eje: [-0.74, 0.78], pipa: [0.42, 1.09], chaqueta: '#e9e4d6', ropaOscura: '#0d5d66', banda: '#f07a1e', claro: '#f4f1e8', pantalon: '#1f4f58', casco: '#0e8a93', bota: '#ece8dc', cadera: [1.05, -0.27], hombro: [1.535, -0.12], mano: [0.37, 1.235, 0.35], pie: [0.19, 0.45, -0.05] },
+  trail: { estilo: 'campo', dorsal: '27', alza: 0.17, lente: '#b5651d', guante: '#2a2c2e', color: '#e3a70f', segundo: '#23272a', llanta: '#c08a1c', R: [0.325, 0.345], ancho: [0.14, 0.105], radios: 16, eje: [-0.72, 0.76], pipa: [0.4, 1.06], chaqueta: '#3c4038', banda: '#e3a70f', pantalon: '#33363a', casco: '#e9e7df', cadera: [0.97, -0.24], hombro: [1.47, -0.1], mano: [0.35, 1.2, 0.34], pie: [0.19, 0.42, -0.03] },
+  naked: { estilo: 'calle', dorsal: '81', claro: '#e9e4da', tumba: 0.2, color: '#d8481c', segundo: '#1d2022', llanta: '#202325', R: [0.315, 0.305], ancho: [0.18, 0.12], radios: 5, eje: [-0.69, 0.71], pipa: [0.37, 0.95], chaqueta: '#22262a', banda: '#d8481c', pantalon: '#39495e', casco: '#26292c', cadera: [0.87, -0.3], hombro: [1.31, 0.02], mano: [0.33, 1.04, 0.36], pie: [0.17, 0.4, -0.2] },
+  deportiva: { estilo: 'circuito', dorsal: '10', bota: '#e9ecef', abre: 0.3, tumba: 0.24, ropaOscura: '#14171b', lente: '#2b3f66', color: '#eef0f2', segundo: '#15181b', llanta: '#191b1d', R: [0.318, 0.305], ancho: [0.19, 0.12], radios: 5, eje: [-0.69, 0.7], pipa: [0.38, 0.9], chaqueta: '#e9ecef', banda: '#1d5fc0', claro: '#d01f2d', pantalon: '#17191b', casco: '#f2f4f5', cadera: [0.9, -0.36], hombro: [1.19, 0.06], mano: [0.25, 0.88, 0.38], pie: [0.16, 0.44, -0.33] },
 };
 
 const sombra = (g, Y, a, b) => { const q = g.createLinearGradient(0, Y(1.1), 0, Y(0.2)); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(0, 0, 1024, 1144); };
 const DIBUJO = {
+  rally(g, X, Y) {
+    const NA = '#f07a1e', CR = '#f2eee2', OS = '#14252a'; sombra(g, Y, '#12a0a9', '#0a6e77');
+    franja(g, X, Y, [[0.56, 1.12], [0.3, 1.12], [0.02, 0.98], [0.12, 0.84], [0.3, 1.0], [0.56, 1.0]], CR); franja(g, X, Y, [[0.56, 0.99], [0.3, 0.99], [0.13, 0.83], [0.16, 0.79], [0.33, 0.94], [0.56, 0.94]], NA); franja(g, X, Y, [[0.6, 0.7], [0.1, 0.7], [0.1, 0.5], [0.6, 0.5]], OS);
+    franja(g, X, Y, [[0.8, 1.08], [0.44, 1.02], [0.44, 0.9], [0.8, 0.9]], OS); letras(g, 'FÉNEC', X(0.3), Y(1.05), 38, OS);
+    // Placa de dorsal en la torre y en la cola
+    franja(g, X, Y, [[0.69, 1.13], [0.69, 1.285], [0.5, 1.285], [0.5, 1.13]], CR); letras(g, '27', X(0.595), Y(1.205), 66, OS);
+    franja(g, X, Y, [[-0.36, 0.99], [-0.36, 0.83], [-0.56, 0.9], [-0.64, 1.0]], CR); letras(g, '27', X(-0.465), Y(0.93), 46, OS); franja(g, X, Y, [[-0.66, 1.1], [-1, 1.1], [-1, 1], [-0.66, 0.96]], NA); franja(g, X, Y, [[0.82, 1.1], [1.2, 1.1], [1.2, 0.9], [0.9, 0.9]], NA);
+  },
   trail(g, X, Y) {
     sombra(g, Y, '#f2b61b', '#d8960a'); franja(g, X, Y, [[0.5, 1.2], [0.2, 1.2], [-0.02, 0.9], [-0.2, 0.9], [-0.2, 0.84], [0.06, 0.84], [0.3, 1.1], [0.5, 1.1]], '#23272a'); franja(g, X, Y, [[0.5, 1.08], [0.32, 1.08], [0.1, 0.82], [0.14, 0.82], [0.35, 1.05], [0.5, 1.05]], '#f4f2ea');
     letras(g, 'CABRA', X(0.26), Y(0.865), 46, '#23272a'); franja(g, X, Y, [[0.6, 0.98], [1.04, 0.92], [1.04, 0.9], [0.6, 0.94]], '#23272a');
@@ -34,7 +44,7 @@ const DIBUJO = {
 export function marchas(tipo, k) {
   const { raiz, cuerpo, aire, m, lacado, pon, tubo, recta, ambos, caja, cil, rueda, goma, metal, acero, fundido, negro, mate, asiento, roja, luz, vidrio, cristal, ambar, matricula } = k, F = FICHA[tipo];
   const tubos = lacado(F.color), pinta = aire || libreria(DIBUJO[tipo], F.color), dos = lacado(F.segundo, 0.1), oro = m('#b98d3a', { metalness: 0.9, roughness: 0.35 }), llanta = F.radios > 9 ? m(F.llanta, { metalness: 0.8, roughness: 0.35 }) : lacado(F.llanta, 0.4), titanio = m('#8f8a84', { metalness: 0.95, roughness: 0.3 });
-  const trail = tipo === 'trail', sport = tipo === 'deportiva', [Rt, Rd] = F.R, [zt, zd] = F.eje, [zp, yp] = F.pipa;
+  const rally = tipo === 'rally', trail = tipo === 'trail' || rally, sport = tipo === 'deportiva', [Rt, Rd] = F.R, [zt, zd] = F.eje, [zp, yp] = F.pipa;
   const placa = (pts, w, mt, bisel = 0.02, ancho, recto = true) => pon(cuerpo, plastico(pts, w, recto, bisel, ancho), mt), paso = T.MathUtils.smoothstep;
   const bulto = (pts, mt, l = 26, n = 22) => pon(cuerpo, tripa(pts, l, n), mt);
 
@@ -59,12 +69,14 @@ export function marchas(tipo, k) {
   const alza = trail ? 0.13 : 0, D = (z, y, a, b) => [0, y + alza, z, a, b];
   const chapa = (sec, mt = pinta, p) => pon(cuerpo, curva(sec, p), mt);
   chapa(trail ? [[0.4, 0.92, 1.07, 0.09, 0.07], [0.28, 0.88, 1.165, 0.17, 0.12], [0.1, 0.85, 1.18, 0.195, 0.13], [-0.06, 0.85, 1.08, 0.14, 0.09], [-0.18, 0.84, 0.97, 0.09, 0.06]] : sport ? [[0.38, 0.8, 0.93, 0.08, 0.06], [0.27, 0.77, 1.03, 0.16, 0.115], [0.1, 0.755, 1.045, 0.185, 0.125], [-0.04, 0.755, 0.985, 0.14, 0.095], [-0.18, 0.75, 0.865, 0.085, 0.06]] : [[0.4, 0.8, 0.93, 0.1, 0.07], [0.29, 0.76, 1.03, 0.19, 0.125], [0.12, 0.75, 1.05, 0.205, 0.13], [-0.04, 0.755, 0.97, 0.135, 0.09], [-0.18, 0.75, 0.86, 0.085, 0.06]], pinta, 2.9); pon(cuerpo, new T.CylinderGeometry(0.04, 0.042, 0.02, 24), metal, 0, (sport ? 1.045 : 1.05) + alza, 0.11).rotation.x = 0.1;
-  if (trail) { bulto([[0, 0.93, -0.1, 0.12, 0.05], [0, 0.94, -0.3, 0.15, 0.06], [0, 0.99, -0.48, 0.14, 0.06], [0, 1.0, -0.68, 0.11, 0.045]], asiento); placa([[-0.12, 0.86], [-0.3, 0.84], [-0.72, 0.95], [-0.8, 0.93], [-0.7, 0.86], [-0.3, 0.7], [-0.12, 0.66]], 0.2, dos, 0.02); }
+  if (rally) { bulto([[0, 1.03, 0.02, 0.085, 0.05], [0, 1.01, -0.2, 0.115, 0.05], [0, 1.015, -0.45, 0.125, 0.045], [0, 1.045, -0.72, 0.1, 0.035]], asiento); const cola = (z) => 0.55 + 0.45 * paso(z, -0.95, -0.4);
+    placa([[-0.08, 1.0], [-0.3, 0.985], [-0.72, 1.03], [-1.0, 1.085], [-1.01, 1.065], [-0.84, 0.985], [-0.6, 0.87], [-0.34, 0.76], [-0.14, 0.8]], 0.25, pinta, 0.02, cola); placa([[-0.16, 0.8], [-0.5, 0.86], [-0.5, 0.72], [-0.3, 0.64], [-0.16, 0.66]], 0.2, dos, 0.02); }
+  else if (trail) { bulto([[0, 0.93, -0.1, 0.12, 0.05], [0, 0.94, -0.3, 0.15, 0.06], [0, 0.99, -0.48, 0.14, 0.06], [0, 1.0, -0.68, 0.11, 0.045]], asiento); placa([[-0.12, 0.86], [-0.3, 0.84], [-0.72, 0.95], [-0.8, 0.93], [-0.7, 0.86], [-0.3, 0.7], [-0.12, 0.66]], 0.2, dos, 0.02); }
   else { bulto([[0, 0.81, -0.14, 0.1, 0.045], [0, 0.8, -0.28, 0.135, 0.05], [0, 0.83, -0.42, 0.13, 0.05], [0, 0.875, -0.5, 0.1, 0.03]], asiento); const afina = (z) => 0.34 + 0.66 * paso(z, sport ? -0.96 : -0.82, -0.34);
     if (sport) { placa([[-0.14, 0.69], [-0.16, 0.79], [-0.34, 0.815], [-0.5, 0.9], [-0.72, 1.0], [-0.95, 1.06], [-0.965, 1.035], [-0.84, 0.965], [-0.6, 0.84], [-0.38, 0.72]], 0.25, pinta, 0.03, afina); placa([[-0.3, 0.73], [-0.62, 0.845], [-0.86, 0.965], [-0.8, 0.915], [-0.56, 0.79], [-0.34, 0.69]], 0.2, mate, 0.01, afina); }
     else { placa([[-0.14, 0.68], [-0.16, 0.775], [-0.4, 0.805], [-0.56, 0.87], [-0.78, 0.955], [-0.84, 0.95], [-0.8, 0.9], [-0.58, 0.79], [-0.36, 0.71]], 0.24, pinta, 0.025, afina); placa([[-0.3, 0.72], [-0.6, 0.79], [-0.78, 0.885], [-0.72, 0.83], [-0.5, 0.73], [-0.32, 0.67]], 0.19, mate, 0.01, afina); }
     bulto([[0, sport ? 0.94 : 0.9, -0.5, 0.1, 0.03], [0, sport ? 0.985 : 0.935, -0.68, 0.08, 0.03], [0, sport ? 1.01 : 0.95, -0.82, 0.05, 0.02]], sport ? dos : asiento); }
-  const zc = trail ? -0.82 : sport ? -0.93 : -0.86, yc = trail ? 0.91 : sport ? 1.01 : 0.925; ambos((s) => { pon(cuerpo, caja(0.065, 0.014, 0.02), roja, s * 0.032, yc + 0.012, zc - 0.012, 0, s * 0.3, s * 0.3); pon(cuerpo, caja(0.04, 0.01, 0.02), roja, s * 0.03, yc - 0.012, zc - 0.006, 0, s * 0.3, s * 0.3); }); recta(cuerpo, [0, yc - 0.03, zc + 0.05], [0, yc - 0.3, zc - 0.06], 0.014, negro); const mat = pon(cuerpo, caja(0.2, 0.15, 0.006), mate, 0, yc - 0.34, zc - 0.07); mat.rotation.x = 0.25; const pla = pon(cuerpo, new T.PlaneGeometry(0.19, 0.14).rotateY(Math.PI), matricula(), 0, yc - 0.341, zc - 0.0745); pla.rotation.x = 0.25; ambos((s) => pon(cuerpo, caja(0.05, 0.018, 0.03), ambar, s * 0.12, yc - 0.17, zc - 0.02));
+  const zc = rally ? -0.97 : trail ? -0.82 : sport ? -0.93 : -0.86, yc = rally ? 1.035 : trail ? 0.91 : sport ? 1.01 : 0.925; ambos((s) => { pon(cuerpo, caja(0.065, 0.014, 0.02), roja, s * 0.032, yc + 0.012, zc - 0.012, 0, s * 0.3, s * 0.3); pon(cuerpo, caja(0.04, 0.01, 0.02), roja, s * 0.03, yc - 0.012, zc - 0.006, 0, s * 0.3, s * 0.3); }); recta(cuerpo, [0, yc - 0.03, zc + 0.05], [0, yc - 0.3, zc - 0.06], 0.014, negro); const mat = pon(cuerpo, caja(0.2, 0.15, 0.006), mate, 0, yc - 0.34, zc - 0.07); mat.rotation.x = 0.25; const pla = pon(cuerpo, new T.PlaneGeometry(0.19, 0.14).rotateY(Math.PI), matricula(), 0, yc - 0.341, zc - 0.0745); pla.rotation.x = 0.25; ambos((s) => pon(cuerpo, caja(0.05, 0.018, 0.03), ambar, s * 0.12, yc - 0.17, zc - 0.02));
   bulto([[0, Rt + 0.3, zt + 0.25, 0.08, 0.008], [0, Rt + Rt + 0.03, zt + 0.06, 0.1, 0.01], [0, Rt * 2 + 0.01, zt - 0.1, 0.085, 0.006]], negro, 16, 10);
 
   // Carenados
@@ -86,6 +98,17 @@ export function marchas(tipo, k) {
       for (let n = 0; n < 4; n++) { const o = pon(cuerpo, caja(0.016, 0.088 - n * 0.008, 0.017), negro, q * 0.213, 0.69 - n * 0.006, 0.27 - n * 0.045); o.rotation.x = 0.55; }
       pon(cuerpo, plastico([[0.1, 0.655], [-0.03, 0.64], [-0.1, 0.55], [-0.02, 0.56], [0.06, 0.6]], 0.014, true, 0.004), negro, q * 0.196);
     }); placa([[0.34, 0.93], [0.22, 1.035], [0.04, 1.05], [0.02, 1.03], [0.2, 0.99], [0.3, 0.88]], 0.13, dos, 0.015); pantalla(0.6, 0.985, 0.3, 1.16, 0.13);
+  } else if (rally) {
+    // Torre de navegación alta con faros y dorsal, guardabarros largo, depósitos laterales y cubrecárter con caja de herramienta
+    const alta = (z, y) => (1 - 0.3 * paso(y, 1.15, 1.44)) * (1 - 0.32 * paso(z, 0.62, 0.8));
+    placa([[0.73, 1.0], [0.775, 1.1], [0.745, 1.27], [0.66, 1.41], [0.56, 1.45], [0.47, 1.42], [0.45, 1.16], [0.5, 0.98], [0.6, 0.94]], 0.33, pinta, 0.035, alta); placa([[0.5, 1.4], [0.43, 1.38], [0.4, 1.12], [0.48, 1.0]], 0.24, negro, 0.02);
+    for (const [y, z] of [[1.06, 0.772], [1.115, 0.776]]) { const o = pon(cuerpo, caja(0.15, 0.046, 0.03), vidrio, 0, y, z); o.rotation.x = y > 1.1 ? -0.12 : 0.1; for (const x of [-0.05, 0, 0.05]) pon(cuerpo, new T.CylinderGeometry(0.016, 0.016, 0.01, 14).rotateX(Math.PI / 2), luz, x, y, z + 0.014); }
+    const pd = pon(cuerpo, caja(0.15, 0.15, 0.008), m('#ffffff', { roughness: 0.4, map: aire ? null : lienzo(256, 256, (g) => { g.fillStyle = '#f2eee2'; g.fillRect(0, 0, 256, 256); letras(g, '27', 128, 138, 200, '#14252a'); }) }), 0, 1.235, 0.752, -0.27); void pd; pantalla(0.7, 1.4, 0.56, 1.62, 0.125);
+    // Libro de ruta y aparatos, de cara a quien conduce
+    const rb = (o) => { o.rotation.x = 0.45; return o; }; rb(pon(cuerpo, caja(0.17, 0.11, 0.05), mate, 0, 1.395, 0.44)); rb(pon(cuerpo, caja(0.13, 0.075, 0.006), m('#f3efdf', { roughness: 0.9 }), 0, 1.397, 0.413)); for (const s of [1, -1]) rb(pon(cuerpo, cil(0.012, 0.03, 12), metal, s * 0.1, 1.4, 0.435)); rb(pon(cuerpo, caja(0.12, 0.05, 0.03), vidrio, 0, 1.305, 0.415));
+    placa([[1.13, 0.915], [1.0, 0.985], [0.8, 1.02], [0.52, 1.0], [0.5, 0.965], [0.8, 0.985], [1.0, 0.955], [1.12, 0.9]], 0.19, pinta, 0.01, (z) => 1 - 0.45 * paso(z, 0.75, 1.14)); placa([[0.52, 0.99], [0.44, 1.15], [0.2, 1.165], [0.0, 1.06], [0.02, 0.97], [0.14, 0.84], [0.2, 0.6], [0.34, 0.56], [0.46, 0.68], [0.53, 0.84]], 0.44, pinta, 0.035, (z, y) => (1 - 0.36 * paso(y, 1.0, 1.17)) * (1 - 0.15 * paso(z, 0.4, 0.55))); placa([[0.14, 0.9], [-0.06, 0.97], [-0.12, 0.84], [0.0, 0.66], [0.16, 0.6]], 0.34, mate, 0.02);
+    ambos((s) => { pon(cuerpo, cil(0.03, 0.02, 20), metal, s * 0.15, 1.1, 0.3); pon(cuerpo, plastico([[0.36, 0.88], [0.44, 0.9], [0.42, 0.74], [0.34, 0.72]], 0.012, true, 0.004), negro, s * 0.222); });
+    placa([[0.4, 0.36], [0.4, 0.5], [0.32, 0.52], [0.26, 0.34], [0.14, 0.285], [-0.2, 0.285], [-0.24, 0.24], [-0.18, 0.205], [0.2, 0.205], [0.32, 0.25]], 0.3, acero, 0.015); placa([[0.415, 0.38], [0.415, 0.48], [0.36, 0.48], [0.36, 0.36]], 0.2, dos, 0.01);
   } else if (trail) {
     const pico = (z) => 1 - 0.62 * paso(z, 0.6, 1.0);
     placa([[0.99, 0.905], [0.84, 0.965], [0.66, 1.0], [0.46, 1.06], [0.42, 0.98], [0.56, 0.915], [0.76, 0.91]], 0.25, pinta, 0.02, pico); placa([[0.9, 0.9], [0.7, 0.915], [0.5, 0.89], [0.62, 0.86], [0.8, 0.88]], 0.18, negro, 0.01, pico);
@@ -111,33 +134,18 @@ export function marchas(tipo, k) {
     recta(dir, Q(s * 0.1, yp + 0.05, kx(yp + 0.05)), Q(s * 0.1, 0.62, kx(0.62)), 0.027, oro); recta(dir, Q(s * 0.1, 0.64, kx(0.64)), Q(s * 0.1, Rd, zd), 0.02, trail ? metal : acero); pon(dir, caja(0.03, 0.09, 0.06), negro, ...Q(s * 0.1, Rd + 0.01, zd - 0.01)); pon(dir, caja(0.045, 0.1, 0.06), oro, ...Q(s * 0.085, Rd + 0.1, zd - 0.07));
     recta(dir, Q(s * (hx - 0.05), hy, hz), Q(s * (hx + 0.07), hy, hz - 0.02), 0.018, goma); tubo(dir, [Q(s * (hx - 0.06), hy, hz + 0.01), Q(s * (hx - 0.01), hy, hz + 0.065), Q(s * (hx + 0.06), hy, hz + 0.05)], 0.006, acero); pon(dir, caja(0.05, 0.04, 0.045), negro, ...Q(s * (hx - 0.08), hy, hz + 0.01));
     if (sport) recta(dir, Q(s * 0.1, hy, kx(hy)), Q(s * (hx - 0.04), hy, hz), 0.014, negro); else tubo(dir, [Q(0, yp + 0.08, zp), Q(s * 0.1, yp + 0.08, zp), Q(s * 0.18, hy - 0.01, hz + 0.02), Q(s * (hx - 0.04), hy, hz)], 0.013, negro);
-    const ey = sport ? 1.03 : hy + 0.17, ez = sport ? 0.5 : hz + 0.06, ex = sport ? 0.3 : hx - 0.02; tubo(dir, [sport ? Q(s * 0.16, 0.96, 0.55) : Q(s * (hx - 0.1), hy, hz), Q(s * (ex - 0.03), ey - 0.05, ez), Q(s * ex, ey, ez)], 0.006, negro); const esp = pon(dir, tripa([[-0.06, 0, 0, 0.012, 0.026], [0, 0.005, 0, 0.016, 0.036], [0.07, 0, 0, 0.012, 0.024]], 16, 10), negro, ...Q(s * (ex + 0.03), ey, ez)); void esp;
-    if (trail) pon(dir, tripa([[s * 0.24, hy - yp, hz - zp + 0.1, 0.02, 0.05], [s * 0.34, hy - yp + 0.01, hz - zp + 0.12, 0.022, 0.06], [s * 0.44, hy - yp, hz - zp + 0.04, 0.016, 0.04]], 14, 12), negro);
+    if (!rally) { const ey = sport ? 1.03 : hy + 0.17, ez = sport ? 0.5 : hz + 0.06, ex = sport ? 0.3 : hx - 0.02; tubo(dir, [sport ? Q(s * 0.16, 0.96, 0.55) : Q(s * (hx - 0.1), hy, hz), Q(s * (ex - 0.03), ey - 0.05, ez), Q(s * ex, ey, ez)], 0.006, negro); const esp = pon(dir, tripa([[-0.06, 0, 0, 0.012, 0.026], [0, 0.005, 0, 0.016, 0.036], [0.07, 0, 0, 0.012, 0.024]], 16, 10), negro, ...Q(s * (ex + 0.03), ey, ez)); void esp; }
+    if (trail) pon(dir, tripa([[s * 0.24, hy - yp, hz - zp + 0.1, 0.02, 0.05], [s * 0.34, hy - yp + 0.01, hz - zp + 0.12, 0.022, 0.06], [s * 0.44, hy - yp, hz - zp + 0.04, 0.016, 0.04]], 14, 12), rally ? tubos : negro);
   });
   for (const y of [yp + 0.04, yp - 0.13]) pon(dir, caja(0.25, 0.035, 0.08), negro, ...Q(0, y, kx(y))); pon(dir, caja(0.13, 0.07, 0.02), vidrio, ...Q(0, yp + 0.1, zp + 0.06), 0.9);
-  { const y0 = trail ? Rd + Rd + 0.09 : Rd + Rd + 0.025, a = trail ? 0.02 : 0; pon(dir, tripa([[...Q(0, y0 - 0.12 - a, zd - 0.24), 0.07, 0.008], [...Q(0, y0 - 0.01, zd - 0.1), 0.075, 0.018], [...Q(0, y0 + 0.005, zd + 0.03), 0.078, 0.02], [...Q(0, y0 - 0.05, zd + 0.17), 0.06, 0.012], [...Q(0, y0 - 0.13, zd + 0.25), 0.035, 0.005]], 18, 16), pinta); }
+  if (rally) { ambos((s) => pon(dir, plastico([[zd + 0.03 - zp, Rd + 0.02 - yp], [zd - 0.02 - zp, Rd + 0.3 - yp], [zd - 0.09 - zp, Rd + 0.3 - yp], [zd - 0.05 - zp, Rd - yp]], 0.014, true, 0.004), tubos, s * 0.132)); } else { const y0 = trail ? Rd + Rd + 0.09 : Rd + Rd + 0.025, a = trail ? 0.02 : 0; pon(dir, tripa([[...Q(0, y0 - 0.12 - a, zd - 0.24), 0.07, 0.008], [...Q(0, y0 - 0.01, zd - 0.1), 0.075, 0.018], [...Q(0, y0 + 0.005, zd + 0.03), 0.078, 0.02], [...Q(0, y0 - 0.05, zd + 0.17), 0.06, 0.012], [...Q(0, y0 - 0.13, zd + 0.25), 0.035, 0.005]], 18, 16), pinta); }
   fundir(dir); const delantera = rueda(dir, Rd - yp, zd - zp, F.ancho[1], 0.14, { R: Rd, r: Rd - (trail ? 0.075 : 0.07), color: llanta, taco: trail, radios: F.radios });
 
-  // Piloto: la postura sale de dónde están el asiento, el manillar y las estriberas
-  const p = new T.Group(); cuerpo.add(p); const traje = (c) => aire || prenda(mono(F.banda, sport ? '#14171b' : '#1b1e20', F.claro ?? '#eceded'), c, F.cadera, F.hombro, { roughness: sport ? 0.38 : 0.7 }), tela = (c, r = 0.85) => m(c, { roughness: r, normalMap: relieve }), ch = traje(F.chaqueta), ba = m(F.banda, { roughness: 0.6 }), pa = sport ? m(F.pantalon, { roughness: 0.45 }) : tela(F.pantalon, 0.95), gu = m('#17191a', { roughness: 0.7 }), casco = (() => { const k = lacado(aire ? '#fff' : '#ffffff', 0.05); if (!aire) k.map = lienzo(512, 256, (g) => { g.fillStyle = F.casco; g.fillRect(0, 0, 512, 256); for (const c of [0, 256]) { g.fillStyle = F.banda; g.beginPath(); for (const q of [[20, 60], [150, 20], [236, 60], [160, 52], [60, 110]]) g.lineTo(c + q[0], q[1]); g.fill(); g.fillStyle = '#15181a'; g.beginPath(); for (const q of [[20, 150], [110, 118], [236, 150], [236, 256], [20, 256]]) g.lineTo(c + q[0], q[1]); g.fill(); } }); return k; })(), tinte = lacado(F.banda), visor = m('#0d1013', { roughness: 0.05, metalness: 0.8 });
-  const G = (pts, mt, l = 20, n) => pon(p, tripa(pts, l, n), mt), [cy, cz] = F.cadera, [oy, oz] = F.hombro, mez = (t, dy = 0, dz = 0) => [0, cy + (oy - cy) * t + dy, cz + (oz - cz) * t + dz], arco = sport ? 0.07 : 0.03, giro = Math.atan2(oz - cz, oy - cy);
-  G([[...mez(-0.14), 0.16, 0.12], [...mez(0.1), 0.155, 0.12], [...mez(0.5, arco, -arco), 0.17, 0.12], [...mez(0.88, arco * 0.5, -arco * 0.5), 0.19, 0.11], [...mez(1.05), 0.08, 0.075]], ch, 26, 26); G([[...mez(-0.2), 0.165, 0.13], [...mez(0.02), 0.162, 0.125]], pa, 24, 5); if (sport) G([[...mez(0.72, 0.13, -0.13), 0.06, 0.045], [...mez(0.98, 0.1, -0.13), 0.07, 0.06], [...mez(1.12, 0.06, -0.1), 0.05, 0.03]], ch);
-  const [rx, ry, rz] = F.rodilla, [px, py, pz] = F.pie;
-  ambos((s) => {
-    G([[s * 0.09, cy - 0.03, cz + 0.02, 0.09, 0.1], [s * (rx + 0.08) * 0.62, (cy + ry) / 2 + 0.02, (cz + rz) / 2, 0.084, 0.088], [s * rx, ry, rz, 0.062, 0.066]], pa); G([[s * rx, ry + 0.01, rz - 0.01, 0.063, 0.066], [s * (rx + px) / 2, (ry + py) / 2, (rz + pz) / 2 - 0.02, 0.06, 0.064], [s * px, py + 0.06, pz - 0.03, 0.047, 0.05]], pa); G([[s * rx, ry + 0.06, rz + 0.035, 0.045, 0.02], [s * rx, ry - 0.05, rz + 0.045, 0.045, 0.02]], sport ? ba : gu, 14, 6);
-    G([[s * (rx + 2 * px) / 3, py + 0.2, pz + (rz - pz) * 0.3, 0.054, 0.058], [s * px, py + 0.07, pz - 0.03, 0.048, 0.052]], gu, 16, 8); G([[s * px, py + 0.05, pz - 0.06, 0.042, 0.04], [s * (px + 0.005), py + 0.035, pz + 0.04, 0.046, 0.036], [s * (px + 0.01), py + 0.02, pz + 0.16, 0.038, 0.024]], gu); pon(p, caja(0.085, 0.018, 0.25), negro, s * (px + 0.005), py - 0.002, pz + 0.05);
-    const hom = [s * 0.17, oy - 0.05, oz - 0.02], ma = [s * hx, hy + 0.03, hz - 0.05], co = [s * (hx + 0.06), (hom[1] + ma[1]) / 2 - (sport ? 0.05 : 0.1), (hom[2] + ma[2]) / 2 - 0.07];
-    G([[...hom, 0.078, 0.08], [(hom[0] + co[0]) / 2 + s * 0.01, (hom[1] + co[1]) / 2, (hom[2] + co[2]) / 2, 0.066, 0.068], [...co, 0.054, 0.056]], ch); G([[...co, 0.055, 0.057], [(co[0] + ma[0]) / 2, (co[1] + ma[1]) / 2, (co[2] + ma[2]) / 2, 0.048, 0.048], [...ma, 0.037, 0.037]], ch);
-    G([[ma[0], ma[1], ma[2] - 0.03, 0.04, 0.036], [s * hx, hy + 0.025, hz - 0.01, 0.048, 0.036], [s * hx, hy + 0.005, hz + 0.03, 0.042, 0.028]], gu, 14, 8);
-  });
-  const cabeza = new T.Group(); cabeza.position.set(0, oy + 0.2 - giro * 0.06, oz + 0.06 + Math.max(0, giro) * 0.1); p.add(cabeza); const K = (geo, mt, x, y, z, a, b, c) => { const o = pon(cabeza, geo, mt, x, y, z); o.scale.set(a, b, c); };
-  K(new T.SphereGeometry(0.145, 36, 28), casco, 0, 0, 0, 0.9, 1.02, 1.1); K(new T.SphereGeometry(0.13, 32, 22), casco, 0, -0.06, 0.035, 0.9, 0.78, 1.1); K(new T.SphereGeometry(0.1465, 40, 18, Math.PI * 0.08, Math.PI * 0.84, 1.12, 0.62), visor, 0, 0.005, 0.006, 0.92, 1.02, 1.11);
-  for (const x of [-0.035, 0.035]) pon(cabeza, new T.TorusGeometry(0.147, 0.008, 8, 40, Math.PI * 0.72).rotateZ(0.5).rotateY(Math.PI / 2), tinte, x, 0.004, 0).scale.set(1, 1, 1.05); pon(cabeza, caja(0.07, 0.014, 0.01), negro, 0, -0.1, 0.158); pon(cabeza, new T.CylinderGeometry(0.095, 0.085, 0.06, 24), negro, 0, -0.14, -0.02);
-  if (trail) { const v = pon(cabeza, plastico([[0, 0.1], [0.12, 0.12], [0.26, 0.095], [0.13, 0.085], [0, 0.07]], 0.19, true, 0.01), casco); void v; } if (sport) pon(cabeza, tripa([[0, 0.1, -0.08, 0.04, 0.02], [0, 0.07, -0.16, 0.05, 0.025], [0, 0.03, -0.2, 0.03, 0.01]], 14, 10), casco); fundir(cabeza); fundir(p);
+  const piloto = crearPiloto(k, F, [0, yp, zp]); cuerpo.add(piloto);
 
   raiz.ver = (e) => {
     raiz.position.set(e.x, e.y, e.z); raiz.rotation.y = e.h; raiz.rotation.x = e.cabeceo ?? 0; cuerpo.rotation.z = e.incl; cuerpo.position.y = Math.abs(Math.sin(e.incl)) * 0.06 + 0.008;
-    trasera.rotation.x = delantera.rotation.x = (e.rueda ?? 0) * 0.82; dir.rotation.y = e.manillar ?? 0; p.position.x = -e.incl * (sport ? 0.2 : 0.1); p.rotation.z = e.incl * (sport ? 0.2 : 0.1); cabeza.rotation.set(sport ? -0.12 : 0, -e.incl * 0.35, -e.incl * 0.55);
+    trasera.rotation.x = delantera.rotation.x = (e.rueda ?? 0) * 0.82; dir.rotation.y = e.manillar ?? 0; piloto.ver(e);
   };
   return raiz;
 }

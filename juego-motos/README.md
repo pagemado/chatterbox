@@ -5,7 +5,9 @@ Juego 3D de motos contra el reloj para navegador. Es una web estática: no neces
 - `js/config.js`: nombre, motos, circuitos y textos de las vallas (patrocinadores). Si cambias un recorrido, cambia también su `id` para no mezclar tiempos.
 - `js/trazo.js`, `js/sim.js`: recorrido y física.
 - `js/escena.js`, `js/texturas.js`, `js/material.js`, `js/cine.js`: paisaje, texturas y acabado de imagen, todo generado por código.
-- `js/moto3d.js`, `js/motos.js`, `js/pintura.js`: las cuatro motos, su decoración y quien las pilota.
+- `js/moto3d.js`, `js/motos.js`, `js/pintura.js`: las cinco motos y su decoración.
+- `js/pilotos.js`: quien pilota, con esqueleto: se pone de pie, se descuelga y se agacha según la conducción.
+- `js/rally.js`: arcos, público, banderas y notas del copiloto de los circuitos con `rally: true`.
 - `js/motor.js`, `js/caja.js`: sonido del motor y cambio de marchas.
 - `js/hitos.js`: los monumentos de cada pueblo (versiones libres). Se colocan en `hitos`, en `js/config.js`.
 - `js/venta.js`: bares, casas y mercados en los que se entra, su gente y los muebles que salen volando.

@@ -9,7 +9,7 @@ vec3 P(vec2 u){vec4 p=inv*vec4(vec3(u,textureLod(z,u,0.).r)*2.-1.,1.);return p.x
 void main(){vec3 p=P(q);if(p.z<-140.){gl_FragColor=vec4(1.);return;}vec2 e=1./vec2(textureSize(z,0));
 vec3 a=P(q+vec2(e.x,0.))-p,b=p-P(q-vec2(e.x,0.)),c=P(q+vec2(0.,e.y))-p,d=p-P(q-vec2(0.,e.y));vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
 float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,R=1.1,s=0.,rs=min(esc*R/-p.z,.22);
-for(int i=0;i<12;i++){float t=(float(i)+.5)/12.,f=g+float(i)*2.4;vec3 v=P(q+vec2(cos(f)*e.x/e.y,sin(f))*rs*t)-p;float l=dot(v,v);s+=max(0.,dot(v,n)/sqrt(l+.004)-.3)*smoothstep(R*R*1.6,0.,l);}
+for(int i=0;i<12;i++){float t=(float(i)+.5)/12.,f=g+float(i)*2.4;vec3 v=P(q+vec2(cos(f)*e.x/e.y,sin(f))*rs*t)-p;float l=dot(v,v);s+=max(0.,dot(v,n)/sqrt(l+.004)-.42)*smoothstep(R*R*1.6,0.,l);}
 gl_FragColor=vec4(vec3(mix(clamp(1.-s*.22,0.,1.),1.,smoothstep(-70.,-140.,p.z))),1.);}` });
   const m = new T.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 q;uniform sampler2D f,o;uniform float v,p,t;
 vec3 halo(float l){vec2 e=exp2(l)*.5/vec2(textureSize(f,0));vec3 s=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*e;s+=max(min(textureLod(f,q+o,l).rgb,vec3(5.))-1.,0.);}return s*.25;}
