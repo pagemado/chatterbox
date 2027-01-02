@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rasante: mundo abierto</title>
+<meta name="description" content="Una ciudad entera para recorrer en moto: garaje propio, motos que montas pieza a pieza, ropa, repartos, retos y saltos. Gratis y en el navegador.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14201f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314201f'/%3E%3Cpath d='M4 23C12 23 13 10 21 10l7 6' fill='none' stroke='%23ff5a3c' stroke-width='5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="mundo.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body data-fase="carga">
+<canvas id="lienzo" aria-label="Mundo abierto en 3D"></canvas>
+<p id="cargando">Construyendo la ciudad…</p>
+
+<section id="hud">
+  <div id="arriba"><output id="dinero">0 €</output><output id="hora"></output></div>
+  <div id="tarea" hidden><b id="tareaT"></b><span id="tareaD"></span></div>
+  <button id="mini" aria-label="Abrir el mapa"><canvas id="mapa" width="300" height="300"></canvas></button>
+  <button id="pausar">Pausa</button>
+  <canvas id="panel" aria-label="Velocímetro"></canvas>
+  <div id="acciones"><button id="accion" class="fuerte" hidden></button><button id="montar" hidden></button></div>
+  <div id="palo" aria-hidden="true"><i></i></div>
+  <div id="mandos"><div id="giros"><button data-tecla="izq" aria-label="Izquierda">◀</button><button data-tecla="der" aria-label="Derecha">▶</button></div><span></span><button data-tecla="freno" class="fuerte">Freno</button><button id="gas" data-tecla="gas">Gas</button></div>
+  <p id="pista"></p>
+</section>
+<p id="aviso" role="status"></p>
+
+<section id="banco"><div><b id="bancoT"></b><span id="bancoD"></span></div><div id="piezas" role="group" aria-label="Piezas"></div><button id="bancoFin">Salir del banco</button></section>
+<section id="ficha"><header><h2 id="fichaT"></h2><button id="cerrar">Cerrar</button></header><p id="fichaD"></p><div id="pestanas" role="tablist"></div><div id="opciones"></div></section>
+<section id="plano"><header><h2>Mapa</h2><button id="cerrarPlano">Cerrar</button></header><canvas id="mapaGrande" width="1100" height="940"></canvas><p id="leyenda"></p></section>
+<section id="pausa" class="cartel"><h2>En pausa</h2><div class="fila"><button id="seguir" class="fuerte">Seguir</button><button id="alGaraje">Volver al garaje</button><button id="verMapa">Mapa</button><button id="son">Sonido: sí</button><a href="./" class="boton">Carreras contra el reloj</a></div><ul id="ayudas"></ul></section>
+<script>addEventListener('error',()=>{const c=document.getElementById('cargando');if(document.body.dataset.fase==='carga')c.textContent='No se ha podido abrir el mundo. Necesita un navegador actualizado con WebGL activado.'},true);addEventListener('unhandledrejection',()=>dispatchEvent(new Event('error')))</script>
+<script type="module" src="js/mundo.js"></script>
+</body>
+</html>

@@ -11,6 +11,7 @@ const tinta = (g, color) => { if (g.index) g = g.toNonIndexed(); _c.set(color); 
 const mueve = (g, x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(s, s, s)));
 // Detalle de las formas: lo pequeño lleva menos caras, y en el móvil todo lleva menos.
 let fino = 1;
+export const afinar = (v) => { fino = v; };
 const caras = (n, min) => Math.max(min, Math.round(n * fino)), tripa = (p, l = 16, n = 20) => forma(p, caras(l, 5), caras(n, 4));
 const bola = (r, a = 1, b = 1, c = 1) => new T.SphereGeometry(r, caras(r < 0.03 ? 6 : r < 0.09 ? 10 : 14, 5), caras(r < 0.03 ? 4 : r < 0.09 ? 7 : 10, 3)).scale(a, b, c), caja = (a, b, c) => new T.BoxGeometry(a, b, c), cil = (r, h, r2 = r, n = 16) => new T.CylinderGeometry(r2, r, h, caras(n, 5));
 

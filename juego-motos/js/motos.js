@@ -41,7 +41,7 @@ const DIBUJO = {
   },
 };
 
-export function marchas(tipo, k) {
+export function marchas(tipo, k, op = {}) {
   const { raiz, cuerpo, aire, m, lacado, pon, tubo, recta, ambos, caja, cil, rueda, goma, metal, acero, fundido, negro, mate, asiento, roja, luz, vidrio, cristal, ambar, matricula } = k, F = FICHA[tipo];
   const tubos = lacado(F.color), pinta = aire || libreria(DIBUJO[tipo], F.color), dos = lacado(F.segundo, 0.1), oro = m('#b98d3a', { metalness: 0.9, roughness: 0.35 }), llanta = F.radios > 9 ? m(F.llanta, { metalness: 0.8, roughness: 0.35 }) : lacado(F.llanta, 0.4), titanio = m('#8f8a84', { metalness: 0.95, roughness: 0.3 });
   const rally = tipo === 'rally', trail = tipo === 'trail' || rally, sport = tipo === 'deportiva', [Rt, Rd] = F.R, [zt, zd] = F.eje, [zp, yp] = F.pipa;
@@ -141,11 +141,11 @@ export function marchas(tipo, k) {
   if (rally) { ambos((s) => pon(dir, plastico([[zd + 0.03 - zp, Rd + 0.02 - yp], [zd - 0.02 - zp, Rd + 0.3 - yp], [zd - 0.09 - zp, Rd + 0.3 - yp], [zd - 0.05 - zp, Rd - yp]], 0.014, true, 0.004), tubos, s * 0.132)); } else { const y0 = trail ? Rd + Rd + 0.09 : Rd + Rd + 0.025, a = trail ? 0.02 : 0; pon(dir, tripa([[...Q(0, y0 - 0.12 - a, zd - 0.24), 0.07, 0.008], [...Q(0, y0 - 0.01, zd - 0.1), 0.075, 0.018], [...Q(0, y0 + 0.005, zd + 0.03), 0.078, 0.02], [...Q(0, y0 - 0.05, zd + 0.17), 0.06, 0.012], [...Q(0, y0 - 0.13, zd + 0.25), 0.035, 0.005]], 18, 16), pinta); }
   fundir(dir); const delantera = rueda(dir, Rd - yp, zd - zp, F.ancho[1], 0.14, { R: Rd, r: Rd - (trail ? 0.075 : 0.07), color: llanta, taco: trail, radios: F.radios });
 
-  const piloto = crearPiloto(k, F, [0, yp, zp]); cuerpo.add(piloto);
+  const piloto = op.solo ? null : crearPiloto(k, { ...F, ...op.ropa }, [0, yp, zp]); if (piloto) cuerpo.add(piloto); raiz.conductor = piloto; raiz.campo = trail;
 
   raiz.ver = (e) => {
     raiz.position.set(e.x, e.y, e.z); raiz.rotation.y = e.h; raiz.rotation.x = e.cabeceo ?? 0; cuerpo.rotation.z = e.incl; cuerpo.position.y = Math.abs(Math.sin(e.incl)) * 0.06 + 0.008;
-    trasera.rotation.x = delantera.rotation.x = (e.rueda ?? 0) * 0.82; dir.rotation.y = e.manillar ?? 0; piloto.ver(e);
+    trasera.rotation.x = delantera.rotation.x = (e.rueda ?? 0) * 0.82; dir.rotation.y = e.manillar ?? 0; piloto?.ver(e);
   };
   return raiz;
 }

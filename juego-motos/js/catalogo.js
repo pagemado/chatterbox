@@ -1,0 +1,20 @@
+// Motos del mundo abierto, de menor a mayor. Si «piezas» es true, llega desmontada al garaje y la monta quien juega.
+// punta (m/s), tira, agarre y tierra: igual que en config.js. suena: qué motor de motor.js usa y con qué tono.
+export const CATALOGO = [
+  { id: 'pulga', nombre: 'Pulga', cc: 49, clase: 'Scooter', punta: 19, tira: 9, agarre: 1, tierra: 0.85, tope: 80, precio: 0, piezas: true, suena: 'mini', colores: ['#e23b2e', '#2f7fd0', '#f2c21c', '#f1eee6', '#23272a', '#58b36a'], lema: 'Tu primera moto. Regalada.' },
+  { id: 'grillo', nombre: 'Grillo', cc: 49, clase: 'Ciclomotor', punta: 17, tira: 8, agarre: 0.95, tierra: 0.95, tope: 80, precio: 250, piezas: true, suena: 'mini', colores: ['#2e6b4f', '#c2402c', '#e8b53a', '#3a5f9a', '#efe8d6', '#2a2c2e'], lema: 'De las de toda la vida, con pedales y cesta.' },
+  { id: 'mosca', nombre: 'Mosca', cc: 49, clase: 'Supermotard', punta: 22, tira: 11, agarre: 1.08, tierra: 1.05, tope: 100, precio: 450, piezas: true, suena: 'dost', colores: ['#f0641e', '#1f2326', '#2b8fe0', '#e9e6dc', '#7ac22e', '#d3263c'], lema: 'Marchas, ruido y mucho nervio.' },
+  { id: 'chispa', nombre: 'Chispa', cc: 85, clase: 'Cross pequeña', punta: 26, tira: 15, agarre: 0.95, tierra: 1.3, tope: 120, precio: 700, piezas: true, suena: 'dost', colores: ['#f2c21c', '#2f9e4f', '#d3263c', '#1e6fd0', '#f1eee6', '#f0641e'], lema: 'Para volar en la pista de motocross.' },
+  { id: 'jilguero', nombre: 'Jilguero', cc: 110, clase: 'Semiautomática', punta: 25, tira: 11, agarre: 1, tierra: 1, tope: 120, precio: 600, piezas: true, suena: 'mono', colores: ['#2f6fb5', '#b8332c', '#3c8a5c', '#e7c34a', '#20262a', '#c98fa8'], lema: 'Gasta un suspiro y no se rompe nunca.' },
+  { id: 'gato', nombre: 'Gato', cc: 125, clase: 'Naked', punta: 32, tira: 15, agarre: 1.1, tierra: 0.95, tope: 140, precio: 900, piezas: true, suena: 'mono', colores: ['#1f9a8a', '#d8481c', '#2a2d30', '#3b6fd6', '#f0ece2', '#e5b51f'], lema: 'La primera que montas tú.' },
+  { id: 'avispa', nombre: 'Avispa', cc: 125, clase: 'Deportiva', punta: 35, tira: 15.5, agarre: 1.15, tierra: 0.85, tope: 160, precio: 1400, piezas: true, suena: 'mono', colores: ['#f2c21c', '#d3263c', '#1e6fd0', '#f4f5f6', '#1d2023', '#7ac22e'], lema: 'Carenada y afilada.' },
+  { id: 'abuela', nombre: 'Abuela', cc: 150, clase: 'Scooter clásico', punta: 29, tira: 12, agarre: 0.98, tierra: 0.85, tope: 120, precio: 1100, piezas: true, suena: 'dost', colores: ['#a9d3c8', '#efe3c6', '#d9818a', '#8fb7dd', '#b8332c', '#2c3f38'], lema: 'Curvas de chapa y mucho cromo.' },
+  { id: 'scooter', nombre: 'Lince', cc: 155, clase: 'Scooter de aventura', punta: 38, tira: 14.5, agarre: 1, tierra: 1, tope: 160, precio: 1800, suena: 'scooter', lema: 'Con cofre y pantalla.' },
+  { id: 'cuervo', nombre: 'Cuervo', cc: 200, clase: 'Café racer', punta: 37, tira: 16, agarre: 1.06, tierra: 0.95, tope: 160, precio: 2100, piezas: true, suena: 'mono', colores: ['#20262a', '#6d2a2a', '#28503f', '#c9b48a', '#2e4f86', '#a9adb0'], lema: 'Manillar bajo y asiento con joroba.' },
+  { id: 'liebre', nombre: 'Liebre', cc: 225, clase: 'Enduro', punta: 37, tira: 18, agarre: 1, tierra: 1.28, tope: 160, precio: 2600, piezas: true, suena: 'rally', colores: ['#2f9e4f', '#f0641e', '#1e6fd0', '#f1eee6', '#d3263c', '#2a2d30'], lema: 'Sube por donde quieras.' },
+  { id: 'rally', nombre: 'Fénec', cc: 450, clase: 'Rally', punta: 51, tira: 20.5, agarre: 0.97, tierra: 1.32, tope: 210, precio: 5200, suena: 'rally', lema: 'La reina de la arena y los saltos.' },
+  { id: 'trail', nombre: 'Cabra', cc: 700, clase: 'Trail', punta: 48, tira: 17, agarre: 1.03, tierra: 1.2, tope: 200, precio: 4500, suena: 'trail', lema: 'Cómoda en todas partes.' },
+  { id: 'naked', nombre: 'Tábano', cc: 900, clase: 'Naked', punta: 54, tira: 20, agarre: 1.1, tierra: 0.98, tope: 220, precio: 6000, suena: 'naked', lema: 'Nervio puro.' },
+  { id: 'deportiva', nombre: 'Mil R', cc: 1000, clase: 'Deportiva', punta: 62, tira: 22.5, agarre: 1.17, tierra: 0.9, tope: 260, precio: 9000, suena: 'deportiva', lema: 'La más rápida.' },
+];
+export const moto = (id) => CATALOGO.find((m) => m.id === id);

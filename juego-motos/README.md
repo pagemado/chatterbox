@@ -1,6 +1,6 @@
 # Rasante
 
-Juego 3D de motos contra el reloj para navegador. Es una web estática: no necesita servidor propio, base de datos ni compilación.
+Juego 3D de motos para navegador: carreras contra el reloj (`index.html`) y mundo abierto (`mundo.html`). Es una web estática: no necesita servidor propio, base de datos ni compilación.
 
 - `js/config.js`: nombre, motos, circuitos y textos de las vallas (patrocinadores). Si cambias un recorrido, cambia también su `id` para no mezclar tiempos.
 - `js/trazo.js`, `js/sim.js`: recorrido y física.
@@ -13,6 +13,16 @@ Juego 3D de motos contra el reloj para navegador. Es una web estática: no neces
 - `js/venta.js`: bares, casas y mercados en los que se entra, su gente y los muebles que salen volando.
 - `js/panel.js`, `js/caja.js`: velocímetro y cambio automático.
 - `js/juego.js`: controles, cámara, récords y sonido.
+
+## Mundo abierto
+
+- `js/mundo.js`: bucle, conducción, paseo a pie, encargos, retos, tienda, mapas y partida guardada (`rasante:mundo`).
+- `js/plano.js`: el plano de la ciudad: calles, manzanas, alturas, rampas y choques. `js/ciudad.js` y `js/obra.js` la dibujan.
+- `js/trafico.js`: coches, peatones y cosas sueltas. `js/garaje.js`: el garaje y el montaje pieza a pieza.
+- `js/catalogo.js`: las quince motos, con precio, velocidad y si llegan en piezas. `js/ciclos.js`: modelos pequeños y orden de montaje.
+- `js/ropa.js`: prendas, cascos, peinados y conjuntos.
+
+Cada jugador tiene su garaje en su propio dispositivo; no hay partida compartida en directo.
 
 El récord y el fantasma se guardan en el navegador de cada jugador.
 

@@ -61,3 +61,7 @@ h2{font-size:34px;line-height:1;font-weight:800;color:var(--acento)}
 #publicar{gap:8px}#publicar:not([hidden]){display:grid}
 input{font:inherit;color:var(--tinta);background:var(--papel);border:0;border-radius:4px;min-height:48px;padding:8px 14px;flex:1 1 160px;-webkit-user-select:text;user-select:text}
 input:focus-visible{outline:3px solid var(--acento);outline-offset:3px}button:disabled{opacity:.6}
+.paso1,.paso2{display:grid;gap:12px}body:not([data-paso="2"]) .paso2,[data-paso="2"] .paso1{display:none}
+#mundo{display:grid;padding:12px 18px;border-radius:6px;background:var(--roja);color:var(--tinta);text-decoration:none;line-height:1.15}#mundo:hover{background:#ff7a5f}#mundo:focus-visible{outline:3px solid var(--papel);outline-offset:3px}#mundo b{font-size:32px;font-weight:800}#mundo span{font-size:17px}
+.rotulo{font-weight:800;font-size:20px}
+@media(max-height:480px){.paso1,.paso2{gap:7px}#mundo{padding:6px 14px}#mundo b{font-size:24px}#mundo span{font-size:15px}.rotulo{font-size:17px}}

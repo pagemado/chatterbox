@@ -64,11 +64,11 @@ function dibujarMenu() {
   $('circuitos').replaceChildren(...CIRCUITOS.map((d, i) => {
     const b = document.createElement('button'), n = document.createElement('b'), f = document.createElement('span'), r = leer('record:' + d.id, null);
     n.textContent = d.nombre; f.textContent = r ? `${d.firme}, ${reloj(r.t)}` : `${d.firme}, sin tiempo`;
-    b.append(n, f); b.setAttribute('aria-pressed', i === elegido); b.onclick = () => { if (i !== elegido) cargar(i); }; return b;
+    b.append(n, f); b.setAttribute('aria-pressed', i === elegido); b.onclick = () => { if (i !== elegido) cargar(i); alPaso(2); }; return b;
   }));
   $('motos').replaceChildren(...MOTOS.map((m) => { const b = document.createElement('button'), n = document.createElement('b'), k = document.createElement('span'); n.textContent = m.nombre; k.textContent = m.clase; b.append(n, k); b.setAttribute('aria-pressed', m === mod); b.onclick = () => { if (m !== mod) { ponerMoto(m); $('motos').children[MOTOS.indexOf(m)].focus(); } }; return b; }));
   const de = (k, a) => (mod[k] - a) / (Math.max(...MOTOS.map((m) => m[k])) - a); $('ficha').replaceChildren(...[['Velocidad', de('punta', 25)], ['Aceleración', de('tira', 8)], ['Curvas', de('agarre', 0.8)], ['Tierra', de('tierra', 0.7)]].map(([t, v]) => { const l = document.createElement('div'), a = document.createElement('span'), i = document.createElement('i'); a.textContent = t; i.style.setProperty('--v', v); l.append(a, i); return l; }));
-  $('lemaMoto').textContent = mod.lema; $('lema').textContent = CIRCUITOS[elegido].lema; $('son').textContent = $('son2').textContent = sonido ? 'Sonido: sí' : 'Sonido: no';
+  $('lemaMoto').textContent = mod.lema; $('lema').textContent = paso === 1 ? 'Una moto, una vuelta y tu propio fantasma. O piérdete por la ciudad.' : `${CIRCUITOS[elegido].nombre}. ${CIRCUITOS[elegido].lema}`; $('son').textContent = $('son2').textContent = sonido ? 'Sonido: sí' : 'Sonido: no';
 }
 
 let aMapa, fondoMapa;
@@ -88,9 +88,12 @@ function puntosMapa() {
 }
 
 const aviso = (txt, clase = '', s = 1.3) => { $('aviso').textContent = txt; $('aviso').className = clase; avisoT = s; };
+// El menú va en dos pasos: primero la pista y después la moto.
+let paso = 1;
+function alPaso(n) { paso = n; document.body.dataset.paso = n; dibujarMenu(); (n === 1 ? $('circuitos').children[elegido] : $('correr')).focus({ preventScroll: true }); }
 function pantalla(f) {
   fase = f; document.body.dataset.fase = f;
-  const foco = { menu: 'correr', pausa: 'seguir', fin: 'otra', tabla: 'cerrar' }[f]; if (foco) $(foco).focus({ preventScroll: true }); else document.activeElement?.blur();
+  const foco = { menu: paso === 2 ? 'correr' : 'mundo', pausa: 'seguir', fin: 'otra', tabla: 'cerrar' }[f]; if (foco) $(foco).focus({ preventScroll: true }); else document.activeElement?.blur();
 }
 
 function empezar() {
@@ -138,7 +141,7 @@ const seguir = () => { soltar(); pantalla(previa); };
 const teclas = new Set(), MAPA = { KeyW: 'gas', ArrowUp: 'gas', KeyS: 'freno', ArrowDown: 'freno', KeyA: 'izq', ArrowLeft: 'izq', KeyD: 'der', ArrowRight: 'der', Space: 'freno' };
 addEventListener('keydown', (e) => {
   const corriendo = fase === 'carrera' || fase === 'salida';
-  if (e.code === 'Escape' && !e.repeat) { corriendo ? pausar() : fase === 'tabla' ? cerrarTabla() : fase === 'pausa' ? seguir() : 0; return; }
+  if (e.code === 'Escape' && !e.repeat) { corriendo ? pausar() : fase === 'tabla' ? cerrarTabla() : fase === 'pausa' ? seguir() : fase === 'menu' && paso === 2 ? alPaso(1) : 0; return; }
   if (e.code === 'KeyR' && !e.repeat && fase !== 'menu' && fase !== 'tabla') return empezar();
   if (MAPA[e.code] && corriendo) { teclas.add(MAPA[e.code]); e.preventDefault(); }
 });
@@ -300,7 +303,7 @@ function medir() {
 }
 addEventListener('resize', medir); medir();
 $('correr').onclick = $('otra').onclick = $('repetir').onclick = empezar; $('seguir').onclick = seguir; $('pausar').onclick = pausar;
-$('salir').onclick = $('cambiar').onclick = alMenu;
+$('salir').onclick = $('cambiar').onclick = () => { paso = 1; document.body.dataset.paso = 1; dibujarMenu(); alMenu(); }; $('atras').onclick = () => alPaso(1);
 $('verTabla').onclick = $('verTablaFin').onclick = verTabla; $('cerrar').onclick = cerrarTabla;
 $('publicar').onsubmit = async (e) => {
   e.preventDefault(); const b = $('enviar'); nombre = $('nombre').value.replace(/\s+/g, ' ').trim(); b.disabled = true;

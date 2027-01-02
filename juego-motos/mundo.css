@@ -1,0 +1,57 @@
+@font-face{font-family:Saira;font-weight:500;src:url(vendor/saira-500.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Saira;font-weight:800;src:url(vendor/saira-800.woff2) format("woff2");font-display:swap}
+:root{--tinta:#14201f;--papel:#fff4dc;--roja:#ff5a3c;--acento:#f4b76c;--l:max(18px,env(safe-area-inset-left));--r:max(18px,env(safe-area-inset-right));--t:max(14px,env(safe-area-inset-top));--b:max(18px,env(safe-area-inset-bottom))}
+*{box-sizing:border-box;min-width:0;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:var(--tinta);color-scheme:dark}
+body{color:var(--papel);font:500 18px/1.3 Saira,"Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#lienzo{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#cargando{position:fixed;inset:0;display:grid;place-content:center;padding:24px;text-align:center;font-size:26px}
+body:not([data-fase=carga]) #cargando{display:none}
+button,.boton{font:inherit;color:var(--papel);background:#14201fd9;border:0;border-radius:5px;min-height:46px;padding:8px 16px;cursor:pointer;text-decoration:none;display:inline-grid;place-items:center}
+button:hover,.boton:hover{background:#2a3d3b}
+button:focus-visible,.boton:focus-visible{outline:3px solid var(--papel);outline-offset:3px}
+.fuerte{background:var(--roja);color:var(--tinta);font-weight:800;font-size:21px}.fuerte:hover{background:#ff7a5f}
+.fila{display:flex;flex-wrap:wrap;gap:8px}h2{font-weight:800;font-size:30px;line-height:1}
+#hud,#banco,#ficha,#plano,.cartel{display:none}
+[data-fase=juego] #hud,[data-fase=pausa] #hud{display:block}
+#arriba{position:fixed;top:var(--t);left:var(--l);display:flex;gap:8px;align-items:center}
+#dinero{font-weight:800;font-size:34px;line-height:1;text-shadow:0 2px 8px #14201fc0;font-variant-numeric:tabular-nums}
+#dinero.sube{animation:sube .5s}@keyframes sube{30%{transform:scale(1.25);color:#8ff0c0}}
+#hora{padding:3px 9px;border-radius:5px;background:#14201fb8;font-variant-numeric:tabular-nums}
+#tarea{position:fixed;top:calc(var(--t) + 44px);left:var(--l);max-width:min(330px,54vw);padding:8px 12px;border-radius:6px;background:#14201fd9;border-left:5px solid var(--acento);line-height:1.2}
+#tarea b{display:block;font-weight:800;font-size:20px}
+#mini{position:fixed;top:var(--t);right:var(--r);width:150px;height:150px;min-height:0;padding:0;border-radius:50%;overflow:hidden;border:3px solid #14201f;box-shadow:0 4px 16px #0007}#mapa{width:100%;height:100%;display:block}
+#pausar{position:fixed;top:calc(var(--t) + 158px);right:var(--r);min-height:40px;padding:4px 14px}
+#panel{position:fixed;right:var(--r);bottom:var(--b);width:clamp(150px,17vw,210px);filter:drop-shadow(0 6px 18px #000a)}
+[data-modo=pie] #panel,[data-modo=pie] #mandos,[data-modo=moto] #palo{display:none!important}
+#acciones{position:fixed;left:50%;bottom:var(--b);transform:translateX(-50%);display:flex;gap:8px;white-space:nowrap}
+#pista{position:fixed;left:var(--l);bottom:var(--b);max-width:34ch;font-size:16px;text-shadow:0 1px 6px #000c}
+#aviso{position:fixed;inset:20% 12px auto;text-align:center;font-weight:800;font-size:34px;line-height:1.1;pointer-events:none;text-shadow:0 3px 14px #14201fe0}
+[data-fase=ficha] #aviso{right:min(430px,46vw)}
+#aviso.bien{color:#8ff0c0}#aviso.mal{color:#ffb09e}
+#mandos,#palo{display:none}
+.tactil #mandos{position:fixed;inset:auto var(--r) var(--b) var(--l);display:flex;align-items:end;gap:10px;pointer-events:none}.tactil #mandos>span{flex:1}#mandos button{pointer-events:auto;min-height:84px;width:84px;padding:0;font-size:22px;background:#14201fb0;touch-action:none}#mandos .fuerte{background:#ff5a3cd9}#giros{display:flex;gap:10px}#mandos #gas{background:#8ff0c0d9;color:var(--tinta);font-weight:800;min-height:108px;width:92px;font-size:26px}
+.tactil #palo{position:fixed;left:calc(var(--l) + 6px);bottom:calc(var(--b) + 6px);width:136px;height:136px;border-radius:50%;background:#14201f80;border:3px solid #fff4dc55;display:block;touch-action:none}#palo i{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;background:var(--papel);opacity:.9}
+.tactil #panel{bottom:auto;right:auto;left:var(--l);top:calc(var(--t) + 108px);width:118px}.tactil #acciones{bottom:calc(var(--b) + 124px)}.tactil #pista{display:none}.tactil #mini{width:112px;height:112px}.tactil #pausar{top:calc(var(--t) + 120px)}
+.tactil[data-modo=pie] #acciones{bottom:calc(var(--b) + 34px);left:auto;right:var(--r);transform:none;flex-direction:column;align-items:end}
+.tactil #tarea{max-width:min(300px,56vw);font-size:16px}
+[data-fase=banco] #banco{display:grid}
+#banco{position:fixed;inset:auto 0 0;padding:12px var(--r) var(--b) var(--l);gap:8px;background:linear-gradient(0deg,#14201ff2 70%,#14201f00);justify-items:start}
+#banco>div:first-child b{display:block;font-weight:800;font-size:26px;line-height:1.1}
+#piezas{display:flex;flex-wrap:wrap;gap:6px}#piezas button{background:#334946;min-height:44px}#piezas .ya{background:#1d3b31;color:#8ff0c0}#piezas .no{opacity:.6}
+[data-fase=ficha] #ficha{display:flex}
+#ficha{position:fixed;inset:0 0 0 auto;width:min(430px,46vw);padding:var(--t) var(--r) var(--b) 20px;background:#14201ff0;flex-direction:column;gap:10px;overflow-y:auto;touch-action:pan-y}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#pestanas{display:flex;flex-wrap:wrap;gap:5px}#pestanas button{min-height:40px;padding:4px 11px;background:#334946}#pestanas:empty,#fichaD:empty{display:none}
+[aria-selected=true],[aria-pressed=true]{background:var(--acento)!important;color:var(--tinta)}
+#opciones{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}#opciones button{display:flex;align-items:center;gap:10px;text-align:left;justify-content:start;background:#334946;padding:7px 11px;line-height:1.15}
+#opciones.ancho{grid-template-columns:1fr}#opciones.ancho button{justify-content:space-between}#opciones button b{display:block;font-weight:800;font-size:21px}#opciones button span{display:block}#opciones em{font-style:normal;font-weight:800;white-space:nowrap}#opciones i{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #fff4dc90}
+.colores{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1;align-items:center}#opciones .colores button{width:46px;padding:0;border-radius:50%;border:3px solid #fff4dc30}#opciones .colores [aria-pressed=true]{border-color:var(--papel)}
+[data-fase=plano] #plano{display:flex}
+#plano{position:fixed;inset:0;padding:var(--t) var(--r) var(--b) var(--l);background:#14201ff5;flex-direction:column;gap:8px}#mapaGrande{flex:1;min-height:0;width:100%;object-fit:contain;touch-action:manipulation}#plano header{width:100%}#leyenda{font-size:16px}
+[data-fase=pausa] #pausa{display:grid}
+.cartel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 28px));max-height:calc(100dvh - 24px);overflow-y:auto;padding:22px;gap:14px;border-radius:8px;background:#14201ff5;touch-action:pan-y}.cartel button:not(.fuerte),.cartel .boton{background:#334946}
+#ayudas{padding-left:20px;font-size:17px}
+@media(max-aspect-ratio:1/1){[data-fase=ficha] #aviso{right:12px}#ficha{inset:auto 0 0;width:auto;height:52%;padding-left:var(--l)}#mandos button{width:68px;min-height:76px}#mandos #gas{width:76px;min-height:98px}#giros{gap:7px}.tactil #mandos{gap:7px}#aviso{font-size:28px;top:36%}.tactil #panel{left:auto;right:var(--r);top:calc(var(--t) + 172px);width:112px}#plano{justify-content:center}#mapaGrande{flex:none}}
+@media(max-height:480px){#ficha{width:min(400px,50vw)}h2{font-size:24px}#dinero{font-size:26px}#tarea{top:calc(var(--t) + 34px);padding:5px 10px}#tarea b{font-size:17px}.tactil #mini{width:92px;height:92px}.tactil #pausar{top:calc(var(--t) + 98px)}.tactil #panel{width:96px;top:calc(var(--t) + 96px)}.tactil #acciones{bottom:var(--b)}#mandos button{min-height:68px;width:72px}#mandos #gas{min-height:84px;width:78px}#aviso{inset-block-start:12%;font-size:26px}#banco{padding-top:4px;gap:5px}#banco>div:first-child b{font-size:20px}#piezas{flex-wrap:nowrap;overflow-x:auto;max-width:100%;touch-action:pan-x}#piezas button{white-space:nowrap;flex:none}}

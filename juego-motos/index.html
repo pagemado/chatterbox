@@ -11,17 +11,25 @@
 <link rel="stylesheet" href="estilo.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
-<body data-fase="carga">
+<body data-fase="carga" data-paso="1">
 <canvas id="lienzo" aria-label="Carrera de motos en 3D"></canvas>
 <p id="cargando">Preparando la pista…</p>
 
 <main id="menu">
   <h1 id="marca">RASANTE</h1>
   <p id="lema"></p>
-  <div id="circuitos" role="group" aria-label="Circuito"></div>
-  <div id="motos" role="group" aria-label="Moto"></div>
-  <p id="lemaMoto"></p><div id="ficha"></div>
-  <div class="fila"><button id="correr" class="fuerte">Correr</button><button id="verTabla">Clasificación</button><button id="son">Sonido: sí</button></div>
+  <div class="paso1">
+    <a id="mundo" href="mundo.html"><b>Mundo abierto</b><span>Ciudad, garaje propio, ropa y motos de 49 a 1000 cc</span></a>
+    <p class="rotulo">O corre contra el reloj. Elige pista:</p>
+    <div id="circuitos" role="group" aria-label="Circuito"></div>
+    <div class="fila"><button id="son">Sonido: sí</button></div>
+  </div>
+  <div class="paso2">
+    <p class="rotulo">Elige moto:</p>
+    <div id="motos" role="group" aria-label="Moto"></div>
+    <p id="lemaMoto"></p><div id="ficha"></div>
+    <div class="fila"><button id="correr" class="fuerte">Correr</button><button id="verTabla">Clasificación</button><button id="atras">Cambiar pista</button></div>
+  </div>
   <p class="ayuda">Flechas o WASD para conducir. Entra en las casas y los bares y sal por la otra puerta: ganas impulso. R repite, Esc pausa.</p>
   <p class="ayuda-tactil">Mantén pulsado Gas y a toda pastilla. Entra en las casas y los bares y sal por la otra puerta: ganas impulso.</p>
 </main>

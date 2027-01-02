@@ -1,5 +1,8 @@
 // Sonido del motor: se fabrica explosión a explosión, con el orden de encendido de cada tipo de moto.
 const MOTOR = {
+  mini: { golpes: [0], tono: 165, cola: 0.13, ralenti: 1900, corte: 9200, brillo: 1500, peso: 0.8 },
+  dost: { golpes: [0, 0.5], tono: 210, cola: 0.085, ralenti: 1700, corte: 11500, brillo: 2900, peso: 0.85 },
+  mono: { golpes: [0], tono: 132, cola: 0.17, ralenti: 1500, corte: 10200, brillo: 1900, peso: 0.95 },
   scooter: { golpes: [0], tono: 120, cola: 0.2, ralenti: 1700, corte: 8800, brillo: 1500, peso: 1 },
   trail: { golpes: [0, 0.375], tono: 88, cola: 0.19, ralenti: 1400, corte: 8600, brillo: 1700, peso: 1 },
   rally: { golpes: [0], tono: 96, cola: 0.15, ralenti: 1600, corte: 9800, brillo: 2100, peso: 1.05 },

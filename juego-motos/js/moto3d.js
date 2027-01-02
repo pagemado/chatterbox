@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { relieve } from './texturas.js';
 import { marchas } from './motos.js';
+import { ciclos, esCiclo } from './ciclos.js';
 import { crearPiloto } from './pilotos.js';
 import { libreria, matricula, franja, letras } from './pintura.js';
 
@@ -57,7 +58,8 @@ export function plastico(puntos, grosor, recto, bisel = 0.014, ancho) {
 // Las siluetas están medidas en píxeles sobre una vista lateral: P las pasa a metros (z hacia delante, y hacia arriba).
 const P = (x, y) => [(x - 1000) * 0.0012, (1130 - y) * 0.0012], PP = (l) => l.map((p) => P(...p));
 
-export function crearModelo(tipo = 'scooter', fantasma = false) {
+// op: { color, nombre, ropa (cambia la de serie), solo (sin nadie encima), suelta (por piezas) }
+export function crearModelo(tipo = 'scooter', fantasma = false, op = {}) {
   const raiz = new T.Group(), cuerpo = new T.Group(); raiz.add(cuerpo); raiz.rotation.order = 'YXZ';
   const aire = fantasma && new T.MeshBasicMaterial({ color: '#dff3ff', transparent: true, opacity: 0.16, depthWrite: false });
   const m = (color, o = {}) => aire || new T.MeshStandardMaterial({ color, roughness: 0.6, normalScale: new T.Vector2(0.22, 0.22), ...o });
@@ -86,7 +88,7 @@ export function crearModelo(tipo = 'scooter', fantasma = false) {
     pon(w, new T.ExtrudeGeometry(f, { depth: 0.004, bevelEnabled: false, curveSegments: 20 }).rotateY(Math.PI / 2), metal, -0.058); for (let i = 0; i < 5; i++) pon(w, caja(0.006, disco * 1.25, 0.013), negro, -0.055, 0, 0, (i / 5) * Math.PI);
     return fundir(w);
   };
-  if (tipo !== 'scooter') return marchas(tipo, { raiz, cuerpo, aire, m, lacado, pon, tubo, recta, ambos, caja, cil, rueda, goma, metal, acero, fundido, negro, mate, asiento, roja, luz, vidrio, cristal, ambar, matricula: () => m('#fff', { roughness: 0.35, map: matricula() }) });
+  if (tipo !== 'scooter') return (esCiclo(tipo) ? ciclos : marchas)(tipo, { raiz, cuerpo, aire, m, lacado, pon, tubo, recta, ambos, caja, cil, rueda, goma, metal, acero, fundido, negro, mate, asiento, roja, luz, vidrio, cristal, ambar, matricula: () => m('#fff', { roughness: 0.35, map: matricula() }) }, op);
   const [zt, yt] = P(430, 915), trasera = rueda(cuerpo, yt, zt, 0.13, 0.098);
 
   // Motor, basculante y escape
@@ -141,11 +143,11 @@ export function crearModelo(tipo = 'scooter', fantasma = false) {
   fundir(dir); const delantera = rueda(dir, P(0, 905)[1] - yd, P(1562, 0)[0] - zd, 0.11, 0.108);
 
   // Piloto: ropa de calle, chaqueta de protección y casco integral
-  const piloto = crearPiloto({ aire, m, lacado, negro }, { estilo: 'calle', calle: true, color: '#a9cf0c', banda: '#a9cf0c', chaqueta: '#3a4043', ropaOscura: '#202426', claro: '#dfe2e2', pantalon: '#35506f', casco: '#d9dbdc', bota: '#dcdad2', dorsal: '12', cadera: [0.85, -0.25], hombro: [1.335, -0.12], mano: [0.31, 1.045, 0.165], pie: [0.205, 0.36, 0.2], abre: 0.1, tumba: 0.16 }, [0, yd, zd]); cuerpo.add(piloto);
+  const piloto = op.solo ? null : crearPiloto({ aire, m, lacado, negro }, { estilo: 'calle', calle: true, color: '#a9cf0c', banda: '#a9cf0c', chaqueta: '#3a4043', ropaOscura: '#202426', claro: '#dfe2e2', pantalon: '#35506f', casco: '#d9dbdc', bota: '#dcdad2', dorsal: '12', cadera: [0.85, -0.25], hombro: [1.335, -0.12], mano: [0.31, 1.045, 0.165], pie: [0.205, 0.36, 0.2], abre: 0.1, tumba: 0.16, ...op.ropa }, [0, yd, zd]); if (piloto) cuerpo.add(piloto); raiz.conductor = piloto;
 
   raiz.ver = (e) => {
     raiz.position.set(e.x, e.y, e.z); raiz.rotation.y = e.h; raiz.rotation.x = e.cabeceo ?? 0; cuerpo.rotation.z = e.incl; cuerpo.position.y = Math.abs(Math.sin(e.incl)) * 0.05 + 0.012;
-    trasera.rotation.x = delantera.rotation.x = e.rueda ?? 0; dir.rotation.y = e.manillar ?? 0; piloto.ver(e);
+    trasera.rotation.x = delantera.rotation.x = e.rueda ?? 0; dir.rotation.y = e.manillar ?? 0; piloto?.ver(e);
   };
   return raiz;
 }

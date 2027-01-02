@@ -13,7 +13,7 @@ export { crearModelo } from './moto3d.js';
 const mat = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.8, ...o });
 export const SOL = new T.Vector3(0.58, 0.62, -0.42).normalize();
 
-function crearCielo(d) {
+export function crearCielo(d) {
   const o = new T.Mesh(new T.SphereGeometry(1100, 32, 24), new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, fog: false, uniforms: { a: { value: new T.Color(d.cielo[0]) }, b: { value: new T.Color(d.cielo[1]) }, n: { value: ruido }, q: { value: d.nubes }, s: { value: SOL }, cs: { value: new T.Color(d.sol) }, t: { value: 0 } },
     vertexShader: 'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -34,7 +34,7 @@ const RIZOS = 'float rz=(wP.x*.45+wP.z*.9)*9.+texture2D(uN,wP.xz*.03).r*26.;w+=v
 const ORILLA = (y) => `float ho=wP.y-(${y.toFixed(2)})+(g2.r-.5)*.5,ola=sin(uT*.55+g1.g*9.)*.22;diffuseColor.rgb*=mix(1.,.5,smoothstep(1.,.25,ho-ola));
 float esp=smoothstep(.2,.0,abs(ho-.28-ola))*smoothstep(.35,.62,g3.g*.6+g2.b*.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.96,.95),clamp(esp*1.5,0.,.95));`;
 // Terreno con hierba, tierra y roca caliza según la pendiente, mezcladas en el sombreador.
-function materialTerreno(d) {
+export function materialTerreno(d) {
   const m = mat('#fff', { roughness: 0.96 });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uT: reloj, uN: { value: ruido }, uR: { value: relieve }, h1: { value: new T.Color(d.hierba[0]) }, h2: { value: new T.Color(d.hierba[1]) }, ro: { value: new T.Color(d.roca) } });
@@ -49,7 +49,7 @@ float gr=smoothstep(.52,.62,texture2D(uN,pv*vec2(.085,.02)).g);pi*=1.-.42*gr*roc
 // Matorral en rodales, con una cara al sol y otra en sombra para que tenga bulto
 vec2 mq=wP.xz*.05+wP.y*.01;float ma1=texture2D(uN,wP.xz*.0045).g,mb=texture2D(uN,mq).g,mc=texture2D(uN,mq+SOLXZ*.012).g,mt=smoothstep(.535,.6,mb*.72+ma1*.3)*smoothstep(.25,.5,abs(normalize(wN).y))*smoothstep(.998,.95,normalize(wN).y);
 float luz=clamp(.5+(mb-mc)*5.,0.,1.);diffuseColor.rgb=mix(mix(hi,pi,roca),mix(vec3(.022,.036,.016),vec3(.115,.14,.062),luz)*(.7+g3.r*.6),mt*.9);`)
-      .replace('roca=smoothstep(', d.arena ? 'roca=.3*smoothstep(' : 'roca=smoothstep(').replace('mt*.9);', d.arena ? `mt*.5);${ORILLA(d.agua)}` : 'mt*.9);')
+      .replace('roca=smoothstep(', d.arena ? 'roca=.3*smoothstep(' : 'roca=smoothstep(').replace('mt*.9);', d.arena ? `mt*.5);${ORILLA(d.agua)}` : 'mt*.9);' + (d.playa ? `vec3 are=vec3(.72,.56,.34)*(.8+g3.b*.24+g2.r*.16);diffuseColor.rgb=mix(diffuseColor.rgb,are,smoothstep(245.,251.,wP.z+(g2.g-.5)*9.));vec2 cq=(wP.xz-vec2(180.,-258.))/vec2(122.,70.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.22,.12)*(.7+g3.r*.5),smoothstep(1.06,.94,length(cq)+(g2.r-.5)*.2)*.8);${ORILLA(d.agua)}` : ''))
       .replace('#include <normal_fragment_maps>', `vec3 e=texture2D(uR,wP.xz*.3).xyz*2.-1.;vec3 e2=texture2D(uR,pv*.045).xyz*2.-1.;vec3 w=vec3(e.x,0.,e.y)*.5*(1.-roca)+(an.x>an.z?vec3(0.,e2.y,e2.x):vec3(e2.x,e2.y,0.))*1.1*roca;${d.arena ? RIZOS : ''}normal=normalize(normal+(viewMatrix*vec4(w,0.)).xyz);`);
   };
   return m;
@@ -74,18 +74,18 @@ function perfil(c, seccion, filtro, largoUv = 12) {
 }
 
 // Copa de árbol hecha con láminas de hojas. La luz se calcula como si fuera un volumen redondo.
-function copa(laminas, centro) {
+export function copa(laminas, centro) {
   const l = laminas.map(({ w, h, p, r, dx = 0 }) => { const g = new T.PlaneGeometry(w, h); g.translate(dx, 0, 0); g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...r, 'YXZ')), new T.Vector3(1, 1, 1))); return g; });
   const g = T.mergeGeometries(l), a = g.attributes.position, n = g.attributes.normal, col = new Float32Array(a.count * 3), v = new T.Vector3(), c = new T.Vector3(...centro); g.computeBoundingBox(); const { min, max } = g.boundingBox;
   for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); const y = (v.y - min.y) / (max.y - min.y); v.sub(c).normalize(); n.setXYZ(i, v.x, v.y + 0.25, v.z); col.fill(0.5 + 0.6 * y, i * 3, i * 3 + 3); }
   g.setAttribute('color', new T.BufferAttribute(col, 3)); return g;
 }
-function materialHojas(mapa, color = '#fff') {
+export function materialHojas(mapa, color = '#fff') {
   const m = new T.MeshStandardMaterial({ map: mapa, color, alphaTest: 0.4, alphaToCoverage: true, side: T.DoubleSide, roughness: 0.85, vertexColors: true, envMapIntensity: 0.6 });
   m.color.multiplyScalar(1.3); m.onBeforeCompile = (s) => { s.uniforms.uT = reloj; s.uniforms.uV = { value: 1 }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT,uV;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${VIENTO}`); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{vec2 tx=vMapUv*vec2(textureSize(map,0)),a=dFdx(tx),b=dFdy(tx);diffuseColor.a*=1.+max(0.,.5*log2(max(dot(a,a),dot(b,b))))*.45;} // de lejos las copas no se clarean').replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing\s*\?\s*1\.0\s*:\s*-\s*1\.0/, '1.0')); };
   return m;
 }
-const ARBOLES = {
+export const ARBOLES = {
   olivo() {
     const r = azar(3), l = []; for (let i = 0; i < 24; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 1.35, y = 2.5 + (r() - 0.4) * 1.7; l.push({ w: 1.9, h: 1.7, p: [Math.cos(a) * d, y, Math.sin(a) * d], r: [(r() - 0.5) * 1.2, r() * 6.3, r()] }); }
     return { copa: copa(l, [0, 1.9, 0]), tronco: [[0.27, 0.2, 1.1, 0, 0.5, 0, 0, 0.1], [0.14, 0.08, 1.4, 0.28, 1.5, 0, 0, -0.45], [0.14, 0.08, 1.4, -0.3, 1.5, 0.1, 0.2, 0.45]] };
@@ -102,7 +102,7 @@ const ARBOLES = {
 };
 
 // Reparte copias iguales por zonas del mapa: las que quedan fuera de la vista no se dibujan.
-function repartir(g, geo, m, puestos, { sombra = false, recibe = true, zona = 260 } = {}) {
+export function repartir(g, geo, m, puestos, { sombra = false, recibe = true, zona = 260 } = {}) {
   const por = new Map(); for (const p of puestos) { const e = p.m.elements, k = Math.floor(e[12] / zona) + ',' + Math.floor(e[14] / zona); if (!por.has(k)) por.set(k, []); por.get(k).push(p); }
   for (const l of por.values()) { const k = new T.InstancedMesh(geo, m, l.length); l.forEach((p, i) => { k.setMatrixAt(i, p.m); if (p.c) k.setColorAt(i, p.c); }); k.castShadow = sombra; k.receiveShadow = recibe; g.add(k); }
 }
